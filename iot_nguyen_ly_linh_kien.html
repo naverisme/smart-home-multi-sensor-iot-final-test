@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Converted from Markdown</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      color: #333;
+    }
+    h1, h2, h3 { color: #333; margin-top: 1.5em; margin-bottom: 0.5em; }
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.2em; }
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+      font-family: 'Courier New', monospace;
+      line-height: 1.4;
+    }
+    blockquote {
+      border-left: 4px solid #ddd;
+      margin: 1em 0;
+      padding-left: 20px;
+      color: #666;
+      font-style: italic;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f5f5f5;
+      font-weight: bold;
+    }
+    ul, ol {
+      margin: 1em 0;
+      padding-left: 2em;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+  </style>
+</head>
+<body>
+<p>Dưới đây là phân tích chi tiết <strong>nguyên lý hoạt động từng linh kiện</strong> và <strong>tác động giữa từng linh kiện với ESP32</strong> trong project Smart Home Multi-Sensor Platform:</p>
+<hr>
+<h2>1. DHT22 (Cảm Biến Nhiệt Độ + Độ Ẩm)</h2>
+<h3>Nguyên Lý Hoạt Động</h3>
+<p>DHT22 sử dụng <strong>giao thức OneWire</strong> – truyền dữ liệu qua 1 dây duy nhất[^1]:</p>
+<ol>
+<li><strong>ESP32 gửi trigger signal</strong>: Kéo GPIO2 xuống LOW, giữ 18ms, rồi thả HIGH</li>
+<li><strong>DHT22 phản hồi</strong>: Kéo GPIO2 xuống LOW ~80μs, rồi HIGH ~80μs (handshake)</li>
+<li><strong>Truyền dữ liệu 40 bits</strong>:<ul>
+<li>16 bits độ ẩm (16-bit integer)</li>
+<li>16 bits nhiệt độ (16-bit integer)</li>
+<li>8 bits checksum</li>
+</ul>
+</li>
+<li><strong>Mã hóa</strong>: Bit &quot;0&quot; = pulse 26-28μs, Bit &quot;1&quot; = pulse 70μs</li>
+<li><strong>ESP32 giải mã</strong>: Đo thời gian pulse, suy ra giá trị bit</li>
+</ol>
+<h3>Tác Động ESP32 ← → DHT22</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Chiều</th>
+<th align="left">Tín Hiệu</th>
+<th align="left">Chi Tiết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>ESP32 → DHT22</strong></td>
+<td align="left">GPIO2 trigger + pull-down</td>
+<td align="left">ESP32 phát lệnh, kéo GPIO2 xuống để DHT22 thức dậy</td>
+</tr>
+<tr>
+<td align="left"><strong>DHT22 → ESP32</strong></td>
+<td align="left">GPIO2 pulse modulation</td>
+<td align="left">DHT22 modulate pulse width trên GPIO2, ESP32 đo thời gian</td>
+</tr>
+<tr>
+<td align="left"><strong>Yêu cầu voltage</strong></td>
+<td align="left">3.3V-5V</td>
+<td align="left">DHT22 linh hoạt, nhưng khuyên 5V để ổn định</td>
+</tr>
+<tr>
+<td align="left"><strong>Pull-up resistor</strong></td>
+<td align="left">4.7kΩ</td>
+<td align="left"><strong>Bắt buộc</strong>, kéo GPIO2 lên 3.3V/5V khi idle</td>
+</tr>
+<tr>
+<td align="left"><strong>Thời gian đọc</strong></td>
+<td align="left">Tối thiểu 2 giây</td>
+<td align="left">Không được gọi hàm <code>readTemperature()</code> quá nhanh</td>
+</tr>
+</tbody></table>
+<h3>Code Mẫu</h3>
+<pre><code class="language-cpp">#include &lt;DHT.h&gt;
+DHT dht(2, DHT22);  // GPIO2, DHT22 type
+
+void setup() {
+  dht.begin();
+}
+
+void loop() {
+  float temp = dht.readTemperature();  // °C
+  float humidity = dht.readHumidity();  // %RH
+  Serial.println(temp);
+  delay(2000);  // Tối thiểu 2 giây
+}
+</code></pre>
+<hr>
+<h2>2. MQ-135 (Cảm Biến Khí Gas)</h2>
+<h3>Nguyên Lý Hoạt Động</h3>
+<p>MQ-135 là cảm biến hóa học sử dụng <strong>lớp SnO₂</strong> (tin dioxide) <strong>thay đổi kháng chiếc</strong> theo nồng độ khí[^1]:</p>
+<ol>
+<li><strong>Heating element</strong> (~200mA @ 5V): Làm nóng lớp SnO₂ để khí xâm nhập</li>
+<li><strong>Khí hấp phụ vào SnO₂</strong>: Thay đổi cấu trúc điện tử</li>
+<li><strong>Kháng chiếc thay đổi</strong>: Gas cao → Kháng thấp → Voltage output cao</li>
+<li><strong>Output Analog 0-5V</strong> qua chia áp nội bộ</li>
+<li><strong>ESP32 ADC 12-bit</strong> chuyển đổi: 0V=0, 3.3V=4095, 5V=out of range (cần chia áp)</li>
+</ol>
+<h3>Tác Động ESP32 ← → MQ-135</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Chiều</th>
+<th align="left">Tín Hiệu</th>
+<th align="left">Chi Tiết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>ESP32 → MQ-135</strong></td>
+<td align="left">5V VCC (bắt buộc)</td>
+<td align="left"><strong>Nếu 3.3V → không hoạt động</strong></td>
+</tr>
+<tr>
+<td align="left"><strong>MQ-135 → ESP32</strong></td>
+<td align="left">GPIO4 ADC analog (0-5V)</td>
+<td align="left">Raw ADC value 0-4095, cần chia áp xuống 3.3V</td>
+</tr>
+<tr>
+<td align="left"><strong>Yêu cầu voltage</strong></td>
+<td align="left">5V DC bắt buộc</td>
+<td align="left">Nếu dùng 3.3V → sensor không được heating</td>
+</tr>
+<tr>
+<td align="left"><strong>Tiêu thụ dòng</strong></td>
+<td align="left">150-200 mA</td>
+<td align="left">Power supply phải ≥ 2A</td>
+</tr>
+<tr>
+<td align="left"><strong>Warm-up time</strong></td>
+<td align="left">24 giờ lần đầu</td>
+<td align="left">Sensor cần &quot;calibrate&quot; với không khí sạch</td>
+</tr>
+<tr>
+<td align="left"><strong>Độ chính xác</strong></td>
+<td align="left">±20-30%</td>
+<td align="left">Sai lệch lớn, khó calibrate chính xác</td>
+</tr>
+</tbody></table>
+<h3>Mạch Chia Áp MQ-135 → GPIO4</h3>
+<p>MQ-135 output 0-5V, nhưng GPIO4 ADC chỉ chịu 0-3.3V:</p>
+<pre><code>MQ-135(A0) ──[R1=10kΩ]──┬── GPIO4 ADC
+                         │
+                      [R2=10kΩ]
+                         │
+                        GND
+                        
+Vout = Vin × R2/(R1+R2) = 5V × 0.5 = 2.5V (an toàn)
+</code></pre>
+<h3>Code Mẫu</h3>
+<pre><code class="language-cpp">int mq135Pin = 4;  // GPIO4 ADC
+
+void setup() {
+  Serial.begin(115200);
+  analogSetAttenuation(ADC_11db);  // Cho phép đọc 3.3V
+}
+
+void loop() {
+  int rawValue = analogRead(mq135Pin);  // 0-4095
+  float voltage = rawValue / 4095.0 * 3.3;  // Convert to 0-3.3V
+  Serial.println(voltage);
+  delay(1000);
+}
+</code></pre>
+<hr>
+<h2>3. BH1750 (Cảm Biến Ánh Sáng I2C)</h2>
+<h3>Nguyên Lý Hoạt Động</h3>
+<p>BH1750 là cảm biến ánh sáng <strong>giao tiếp I2C</strong> với IC tính toán nội bộ[^1]:</p>
+<ol>
+<li><strong>Photodiode</strong>: Nhận photon, phát ra photocurrent tỷ lệ với cường độ ánh sáng</li>
+<li><strong>ADC nội bộ</strong>: Chuyển photocurrent thành số digital</li>
+<li><strong>I2C interface</strong>: Chip gửi 16-bit lux value qua bus SDA/SCL</li>
+<li><strong>Công thức</strong>: Lux = (raw value) / (sensitivity factor)</li>
+</ol>
+<h3>I2C Communication Flow</h3>
+<pre><code>ESP32 (Master)                          BH1750 (Slave)
+     │
+     ├─ Start bit ───────────────────────→
+     │
+     ├─ Address + Read bit (0x23) ──────→
+     │
+     ├─ Acknowledge ◄─────────────────────
+     │
+     ├─ Read 16-bit lux data ◄──────────── (2 bytes: high, low)
+     │
+     ├─ Acknowledge ──────────────────────→
+     │
+     └─ Stop bit ────────────────────────→
+</code></pre>
+<h3>Tác Động ESP32 ← → BH1750</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Chiều</th>
+<th align="left">Tín Hiệu</th>
+<th align="left">Chi Tiết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>ESP32 → BH1750</strong></td>
+<td align="left">GPIO21 (SDA), GPIO22 (SCL)</td>
+<td align="left">Đồng hồ (SCL) + dữ liệu (SDA)</td>
+</tr>
+<tr>
+<td align="left"><strong>BH1750 → ESP32</strong></td>
+<td align="left">GPIO21 (SDA) receive</td>
+<td align="left">Slave release SDA để master read</td>
+</tr>
+<tr>
+<td align="left"><strong>Yêu cầu voltage</strong></td>
+<td align="left">3.3V (tối đa 3.6V)</td>
+<td align="left"><strong>Không được vượt quá 3.6V</strong></td>
+</tr>
+<tr>
+<td align="left"><strong>Pull-up resistor</strong></td>
+<td align="left"><strong>4.7kΩ bắt buộc</strong></td>
+<td align="left">Kéo SDA/SCL lên 3.3V khi idle</td>
+</tr>
+<tr>
+<td align="left"><strong>I2C Address</strong></td>
+<td align="left">0x23 (mặc định) hoặc 0x5C</td>
+<td align="left">Tuỳ pin ADDR của module</td>
+</tr>
+<tr>
+<td align="left"><strong>Độ chính xác</strong></td>
+<td align="left">±15%</td>
+<td align="left">Rất tốt cho cảm biến rẻ</td>
+</tr>
+<tr>
+<td align="left"><strong>Phạm vi</strong></td>
+<td align="left">1-65535 lux</td>
+<td align="left">Rất rộng, từ tối đến sáng</td>
+</tr>
+</tbody></table>
+<h3>Code Mẫu</h3>
+<pre><code class="language-cpp">#include &lt;Wire.h&gt;
+#include &lt;BH1750.h&gt;
+
+BH1750 lightMeter;
+
+void setup() {
+  Wire.begin(21, 22);  // SDA=21, SCL=22
+  lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE);
+}
+
+void loop() {
+  float lux = lightMeter.readLightLevel();
+  Serial.print(&quot;Light: &quot;);
+  Serial.print(lux);
+  Serial.println(&quot; lux&quot;);
+  delay(1000);
+}
+</code></pre>
+<hr>
+<h2>4. HC-SR501 (Cảm Biến PIR - Chuyển Động)</h2>
+<h3>Nguyên Lý Hoạt Động</h3>
+<p>PIR = <strong>Passive Infrared</strong> – cảm biến hồng ngoại thụ động[^1]:</p>
+<ol>
+<li><strong>Pyroelectric element</strong>: Phát hiện thay đổi <strong>tia hồng ngoại</strong> từ cơ thể người (37°C)</li>
+<li><strong>Fresnel lens</strong>: Tập trung hồng ngoại lên element</li>
+<li><strong>Signal processing IC</strong>: Xử lý tín hiệu, so sánh ngưỡng</li>
+<li><strong>Digital output</strong>: HIGH (motion detected) hoặc LOW (no motion)</li>
+<li><strong>Delay timer</strong>: 2-3 giây (có thể điều chỉnh bằng potentiometer)</li>
+</ol>
+<h3>Tác Động ESP32 ← → HC-SR501</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Chiều</th>
+<th align="left">Tín Hiệu</th>
+<th align="left">Chi Tiết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>ESP32 → HC-SR501</strong></td>
+<td align="left">5V VCC</td>
+<td align="left">Cấp nguồn, không có tín hiệu điều khiển</td>
+</tr>
+<tr>
+<td align="left"><strong>HC-SR501 → ESP32</strong></td>
+<td align="left">GPIO19 digital (HIGH/LOW)</td>
+<td align="left">HIGH = phát hiện chuyển động, LOW = không</td>
+</tr>
+<tr>
+<td align="left"><strong>Yêu cầu voltage</strong></td>
+<td align="left">5V</td>
+<td align="left">Nếu 3.3V → không ổn định</td>
+</tr>
+<tr>
+<td align="left"><strong>Output voltage</strong></td>
+<td align="left">5V or 3.3V (tùy module)</td>
+<td align="left">ESP32 GPIO chịu được 5V (với pull-down nội bộ)</td>
+</tr>
+<tr>
+<td align="left"><strong>Warm-up time</strong></td>
+<td align="left">30-60 giây</td>
+<td align="left">Sau khi cấp điện, sensor cần ổn định</td>
+</tr>
+<tr>
+<td align="left"><strong>Delay adjustment</strong></td>
+<td align="left">2-3 giây đến 3-60 giây</td>
+<td align="left">Điều chỉnh bằng potentiometer trên module</td>
+</tr>
+<tr>
+<td align="left"><strong>Phạm vi</strong></td>
+<td align="left">~7 mét</td>
+<td align="left">Có thể ảnh hưởng bởi góc, vật cản</td>
+</tr>
+</tbody></table>
+<h3>Code Mẫu</h3>
+<pre><code class="language-cpp">int pirPin = 19;  // GPIO19
+
+void setup() {
+  pinMode(pirPin, INPUT);
+  Serial.begin(115200);
+  delay(30000);  // Warm-up 30 seconds
+}
+
+void loop() {
+  int motion = digitalRead(pirPin);
+  
+  if (motion == HIGH) {
+    Serial.println(&quot;Motion detected!&quot;);
+  } else {
+    Serial.println(&quot;No motion&quot;);
+  }
+  delay(500);
+}
+</code></pre>
+<hr>
+<h2>5. Module LDR (Cảm Biến Ánh Sáng Analog - LM393)</h2>
+<h3>Nguyên Lý Hoạt Động</h3>
+<p>LDR = <strong>Light-Dependent Resistor</strong> – quang trở kháng chiếc thay đổi theo ánh sáng[^1]:</p>
+<ol>
+<li><strong>LDR material</strong> (Cadmium sulfide): Kháng cao (~1MΩ) trong bóng tối</li>
+<li><strong>Ánh sáng chiếu vào</strong>: Kháng giảm (~100Ω) khi sáng</li>
+<li><strong>Chia áp mạch</strong>: LDR + fixed resistor → Analog voltage 0-3.3V hoặc 0-5V</li>
+<li><strong>IC LM393 comparator</strong>: So sánh với ngưỡng, output digital HIGH/LOW</li>
+<li><strong>Module có 2 output</strong>:<ul>
+<li><strong>A0 (Analog)</strong>: Điện áp tuyến tính theo ánh sáng</li>
+<li><strong>D0 (Digital)</strong>: HIGH/LOW trigger (điều chỉnh bằng potentiometer)</li>
+</ul>
+</li>
+</ol>
+<h3>Tác Động ESP32 ← → LDR Module</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Chiều</th>
+<th align="left">Tín Hiệu</th>
+<th align="left">Chi Tiết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>ESP32 → LDR</strong></td>
+<td align="left">3.3V or 5V VCC</td>
+<td align="left">Tùy cấu hình module</td>
+</tr>
+<tr>
+<td align="left"><strong>LDR → ESP32</strong></td>
+<td align="left">GPIO34 (A0 analog)</td>
+<td align="left">Analog voltage 0-3.3V or 0-5V</td>
+</tr>
+<tr>
+<td align="left"><strong>LDR → ESP32</strong></td>
+<td align="left">GPIO bất kỳ (D0 digital)</td>
+<td align="left">HIGH/LOW threshold output</td>
+</tr>
+<tr>
+<td align="left"><strong>Output voltage</strong></td>
+<td align="left">0-3.3V hoặc 0-5V</td>
+<td align="left"><strong>Cần kiểm tra spec module</strong></td>
+</tr>
+<tr>
+<td align="left"><strong>Độ chính xác</strong></td>
+<td align="left">Thấp, chịu ảnh hưởng môi trường</td>
+<td align="left">Khó calibrate</td>
+</tr>
+<tr>
+<td align="left"><strong>Response time</strong></td>
+<td align="left">Nhanh (~1ms)</td>
+<td align="left">Nhanh hơn BH1750</td>
+</tr>
+</tbody></table>
+<h3>Code Mẫu (Đọc Analog)</h3>
+<pre><code class="language-cpp">int ldrPin = 34;  // GPIO34 ADC
+
+void setup() {
+  Serial.begin(115200);
+}
+
+void loop() {
+  int rawValue = analogRead(ldrPin);  // 0-4095
+  float voltage = rawValue / 4095.0 * 3.3;  // Convert to 0-3.3V
+  float lux = map(rawValue, 0, 4095, 0, 1000);  // Mock lux value
+  
+  Serial.print(&quot;Raw: &quot;);
+  Serial.print(rawValue);
+  Serial.print(&quot; | Voltage: &quot;);
+  Serial.print(voltage);
+  Serial.print(&quot;V | Approx Lux: &quot;);
+  Serial.println(lux);
+  
+  delay(500);
+}
+</code></pre>
+<hr>
+<h2>6. Relay Module 5V (Thiết Bị Điều Khiển)</h2>
+<h3>Nguyên Lý Hoạt Động</h3>
+<p>Relay là <strong>từ thông điều khiển</strong> - khi có dòng điện, cuộn dây tạo từ trường để đẩy/kéo contact[^1]:</p>
+<ol>
+<li><strong>GPIO5 = HIGH (3.3V)</strong>:<ul>
+<li>Dòng điện ~70-100mA qua cuộn dây</li>
+<li>Tạo từ trường</li>
+<li>Từ trường hút contact từ NC (Normally Closed) sang NO (Normally Open)</li>
+<li><strong>Mạch tải được bật</strong></li>
+</ul>
+</li>
+<li><strong>GPIO5 = LOW (0V)</strong>:<ul>
+<li>Không có dòng qua cuộn dây</li>
+<li>Spring lò xo đẩy contact trở lại NC</li>
+<li><strong>Mạch tải bị tắt</strong></li>
+</ul>
+</li>
+</ol>
+<h3>Tác Động ESP32 ← → Relay</h3>
+<table>
+<thead>
+<tr>
+<th align="left">Chiều</th>
+<th align="left">Tín Hiệu</th>
+<th align="left">Chi Tiết</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>ESP32 → Relay</strong></td>
+<td align="left">GPIO5 HIGH/LOW</td>
+<td align="left">HIGH (3.3V) = ON, LOW (0V) = OFF</td>
+</tr>
+<tr>
+<td align="left"><strong>Relay → Tải</strong></td>
+<td align="left">COM ↔ NO/NC</td>
+<td align="left">Điều khiển mạch AC/DC riêng biệt</td>
+</tr>
+<tr>
+<td align="left"><strong>Yêu cầu voltage</strong></td>
+<td align="left">5V cuộn dây</td>
+<td align="left">ESP32 3.3V GPIO vẫn đủ trigger nếu module có transistor</td>
+</tr>
+<tr>
+<td align="left"><strong>Trigger current</strong></td>
+<td align="left">70-100 mA</td>
+<td align="left">Power supply ESP32 phải đủ</td>
+</tr>
+<tr>
+<td align="left"><strong>Contact rating</strong></td>
+<td align="left">Thường 10A 250V AC</td>
+<td align="left">Kiểm tra spec module</td>
+</tr>
+<tr>
+<td align="left"><strong>Response time</strong></td>
+<td align="left">10-50 ms</td>
+<td align="left">Chậm hơn GPIO digital</td>
+</tr>
+<tr>
+<td align="left"><strong>Diode protection</strong></td>
+<td align="left">1N4007 reverse biased</td>
+<td align="left"><strong>Bắt buộc</strong>, tránh spike voltage khi OFF</td>
+</tr>
+</tbody></table>
+<h3>Sơ Đồ Relay ON/OFF</h3>
+<pre><code>GPIO5 = HIGH (3.3V)
+    ↓
+Dòng điện 70-100mA → Coil
+    ↓
+Từ trường → Hút contact
+    ↓
+COM connect to NO
+    ↓
+Mạch tải bật
+
+GPIO5 = LOW (0V)
+    ↓
+Không dòng → Coil
+    ↓
+Spring → Đẩy contact
+    ↓
+COM connect to NC
+    ↓
+Mạch tải tắt
+</code></pre>
+<h3>Code Mẫu</h3>
+<pre><code class="language-cpp">int relayPin = 5;  // GPIO5
+
+void setup() {
+  pinMode(relayPin, OUTPUT);
+  digitalWrite(relayPin, LOW);  // Start with relay OFF
+}
+
+void loop() {
+  // Relay ON
+  digitalWrite(relayPin, HIGH);
+  delay(3000);
+  
+  // Relay OFF
+  digitalWrite(relayPin, LOW);
+  delay(3000);
+}
+</code></pre>
+<hr>
+<h2>7. LED + Buzzer (Chỉ Báo Trạng Thái)</h2>
+<h3>LED</h3>
+<p><strong>Tác Động ESP32 ← → LED</strong>[^1]:</p>
+<ul>
+<li><strong>GPIO26/27 = HIGH (3.3V)</strong>: Dòng điện ~10-20mA qua LED → <strong>LED sáng</strong></li>
+<li><strong>GPIO26/27 = LOW (0V)</strong>: Không dòng → <strong>LED tắt</strong></li>
+<li><strong>Resistor giới hạn</strong>: 220Ω (tránh LED bị burn)</li>
+</ul>
+<h3>Buzzer (Active)</h3>
+<p><strong>Tác Động ESP32 ← → Buzzer</strong>[^1]:</p>
+<ul>
+<li><strong>GPIO25 = HIGH (3.3V)</strong>: Electromagnet phát dao động → <strong>Phát âm</strong></li>
+<li><strong>GPIO25 = LOW (0V)</strong>: Không dao động → <strong>Tắt tiếng</strong></li>
+<li><strong>Tiêu thụ</strong>: 30-50 mA @ 5V</li>
+</ul>
+<h3>Code Mẫu</h3>
+<pre><code class="language-cpp">int ledRed = 26, ledGreen = 27, buzzer = 25;
+
+void setup() {
+  pinMode(ledRed, OUTPUT);
+  pinMode(ledGreen, OUTPUT);
+  pinMode(buzzer, OUTPUT);
+}
+
+void loop() {
+  // Alert
+  digitalWrite(ledRed, HIGH);
+  digitalWrite(buzzer, HIGH);
+  delay(500);
+  
+  digitalWrite(ledRed, LOW);
+  digitalWrite(buzzer, LOW);
+  delay(500);
+}
+</code></pre>
+<hr>
+<h2>8. Quy Trình Hoạt Động Chung (Main Loop)</h2>
+<h3>Timeline Chi Tiết</h3>
+<pre><code>T0ms ──────── ESP32 Startup (SETUP)
+    │
+    ├─ Serial.begin(115200) → 1ms
+    ├─ GPIO setup (All pins) → 2ms
+    ├─ DHT22 init → 5ms
+    ├─ BH1750 I2C init → 5ms
+    ├─ WiFi.begin() → 2000ms (wait for connect)
+    ├─ MQTT.connect() → 500ms (wait for broker)
+    └─ server.begin() → 10ms
+    
+T2530ms ───── SETUP COMPLETE → ENTER MAIN LOOP
+    │
+    ├─ Main Loop (Every 10ms, repeating forever):
+    │
+    │   T2530ms: WiFi check (1ms) + MQTT loop (2ms) + skip sensor (not yet 5s)
+    │   T2540ms: WiFi check + MQTT loop + skip sensor
+    │   ...
+    │   T2560ms: WiFi check + MQTT loop + skip sensor
+    │   
+    │   T2565ms: ✓ Sensor read timer triggered (5s passed)
+    │   ├─ Read DHT22 (OneWire) → 10ms
+    │   ├─ Read MQ-135 ADC → 2ms
+    │   ├─ Read BH1750 I2C → 5ms
+    │   ├─ Read HC-SR501 GPIO → 1ms
+    │   ├─ Read LDR Module ADC → 2ms
+    │   ├─ Validate data → 5ms
+    │   ├─ Evaluate thresholds (IF rules) → 5ms
+    │   ├─ Update relay/LED/Buzzer → 3ms
+    │   ├─ Publish to MQTT → 10ms
+    │   └─ Loop back
+    │
+    └─ Lặp lại mãi mãi cho đến khi shutdown
+</code></pre>
+<h3>Ngôn Ngữ: Pseudo-code Main Loop</h3>
+<pre><code class="language-cpp">void setup() {
+  // One-time initialization
+  // WiFi, MQTT, Sensors, GPIO
+  // Run ONCE at startup
+}
+
+void loop() {
+  // Runs forever every 10ms
+  
+  // 1. WiFi keep-alive check (every 30s)
+  if (millis() - wifiCheckTime &gt; 30000) {
+    if (WiFi.status() != WL_CONNECTED) {
+      WiFi.reconnect();
+    }
+    wifiCheckTime = millis();
+  }
+  
+  // 2. MQTT loop (always checking)
+  mqttClient.loop();
+  
+  // 3. Sensor read (every 5s)
+  if (millis() - sensorReadTime &gt; 5000) {
+    temp = dht.readTemperature();
+    humidity = dht.readHumidity();
+    gasLevel = analogRead(GPIO4);
+    lux = lightMeter.readLightLevel();
+    motion = digitalRead(GPIO19);
+    ldrValue = analogRead(GPIO34);
+    
+    // 4. Evaluate business logic
+    if (temp &gt; 30 &amp;&amp; lux &gt; 500 &amp;&amp; motion) {
+      digitalWrite(GPIO5, HIGH);  // Relay ON
+      digitalWrite(GPIO26, LOW);  // LED Green
+    } else if (temp &lt; 25 &amp;&amp; !motion) {
+      digitalWrite(GPIO5, LOW);   // Relay OFF
+    }
+    
+    if (gasLevel &gt; 100) {
+      digitalWrite(GPIO26, HIGH); // LED Red
+      digitalWrite(GPIO25, HIGH); // Buzzer
+    }
+    
+    // 5. Publish MQTT
+    mqttClient.publish(&quot;home/temp&quot;, String(temp));
+    mqttClient.publish(&quot;home/humidity&quot;, String(humidity));
+    
+    sensorReadTime = millis();
+  }
+  
+  // 6. Small delay to prevent watchdog timeout
+  delay(10);
+}
+</code></pre>
+<hr>
+<h2>9. Tác Động Qua Lại (Cảm Biến → ESP32 → Relay → Tải)</h2>
+<h3>Ví Dụ: Quy Tắc &quot;Bật Fan&quot; Dựa Trên Nhân Tố Nhiều</h3>
+<pre><code>Cảm biến    →    ESP32 đọc    →    So sánh ngưỡng    →    Hành động
+─────────────────────────────────────────────────────────────────
+DHT22       →    temp=32°C    →    IF temp&gt;30    →    ✓ TRUE
+BH1750      →    lux=600      →    IF lux&gt;500    →    ✓ TRUE
+HC-SR501    →    motion=HIGH  →    IF motion     →    ✓ TRUE
+─────────────────────────────────────────────────────────────────
+Result: ALL conditions TRUE → GPIO5 = HIGH → Relay ON → Fan chạy
+─────────────────────────────────────────────────────────────────
+
+Nhân tố thứ 2 thay đổi:
+HC-SR501    →    motion=LOW   →    IF motion     →    ✗ FALSE
+─────────────────────────────────────────────────────────────────
+Result: Một condition FALSE → GPIO5 = LOW → Relay OFF → Fan tắt
+</code></pre>
+<hr>
+<h2>10. Bảng Tóm Tắt Tác Động</h2>
+<table>
+<thead>
+<tr>
+<th align="left">Linh kiện</th>
+<th align="left">Giao tiếp</th>
+<th align="left">Chiều dữ liệu</th>
+<th align="left">Tác động trên ESP32</th>
+<th align="left">Tác động ngược lại</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>DHT22</strong></td>
+<td align="left">OneWire</td>
+<td align="left">1 chiều (→ ESP32)</td>
+<td align="left">Đọc temp/humidity qua GPIO2</td>
+<td align="left">Trigger signal qua GPIO2</td>
+</tr>
+<tr>
+<td align="left"><strong>MQ-135</strong></td>
+<td align="left">ADC</td>
+<td align="left">1 chiều (→ ESP32)</td>
+<td align="left">ADC đọc 0-3.3V từ GPIO4</td>
+<td align="left">Cấp 5V VCC (cần chia áp output)</td>
+</tr>
+<tr>
+<td align="left"><strong>BH1750</strong></td>
+<td align="left">I2C</td>
+<td align="left">2 chiều</td>
+<td align="left">Read lux qua SDA/SCL</td>
+<td align="left">Gửi SCL clock, nhận data qua SDA</td>
+</tr>
+<tr>
+<td align="left"><strong>HC-SR501</strong></td>
+<td align="left">GPIO</td>
+<td align="left">1 chiều (→ ESP32)</td>
+<td align="left">GPIO19 đọc HIGH/LOW</td>
+<td align="left">Cấp 5V VCC</td>
+</tr>
+<tr>
+<td align="left"><strong>LDR Module</strong></td>
+<td align="left">ADC</td>
+<td align="left">1 chiều (→ ESP32)</td>
+<td align="left">ADC đọc 0-3.3V từ GPIO34</td>
+<td align="left">Cấp 3.3V/5V VCC</td>
+</tr>
+<tr>
+<td align="left"><strong>Relay</strong></td>
+<td align="left">GPIO</td>
+<td align="left">1 chiều (← ESP32)</td>
+<td align="left">GPIO5 điều khiển (HIGH/LOW)</td>
+<td align="left">Cấp 5V VCC từ ESP32</td>
+</tr>
+<tr>
+<td align="left"><strong>LED</strong></td>
+<td align="left">GPIO</td>
+<td align="left">1 chiều (← ESP32)</td>
+<td align="left">GPIO26/27 phát sáng</td>
+<td align="left">Cấp 3.3V qua resistor 220Ω</td>
+</tr>
+<tr>
+<td align="left"><strong>Buzzer</strong></td>
+<td align="left">GPIO</td>
+<td align="left">1 chiều (← ESP32)</td>
+<td align="left">GPIO25 phát âm</td>
+<td align="left">Cấp 3.3V-5V</td>
+</tr>
+</tbody></table>
+<hr>
+
+</body>
+</html>

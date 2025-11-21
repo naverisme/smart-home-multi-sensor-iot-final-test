@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HTML Preview</title>
+  <link rel="stylesheet" href="style.css?v5">
+  <style>
+    body { padding: 1.5rem; } /* Add some padding to the iframe body */
+    
+  </style>
+</head>
+<body class="prose max-w-none">
+  <p><strong>Tốt. Tôi sẽ tóng tắt "nguyên lý tổng quát" của cả dự án – từ cao đến thấp, dễ hiểu.</strong></p>
+<hr>
+<h2>**NGUYÊN LÝ TỔNG QUÁT - SMART HOME IoT PROJECT**</h2>
+<h3>**LEVEL 1: Tầng khái niệm (Nhìn từ xa)**</h3>
+<pre><code>┌─────────────────────────────────────────────────────┐
+│  "Smart Home" = Nhà thông minh được tự động điều    │
+│  khiển dựa trên điều kiện môi trường + mạng         │
+└─────────────────────────────────────────────────────┘
+
+Ý tưởng đơn giản:
+- Sensor đo đạc (nhiệt độ, độ ẩm, khí gas, ánh sáng, chuyển động)
+- ESP32 xử lý (so sánh với giá trị chuẩn)
+- Relay điều khiển (bật/tắt quạt, đèn, v.v.)
+- Web dashboard (người dùng xem + điều khiển)
+
+Ví dụ thực tế:
+┌─────────────────┐
+│ Nhiệt độ: 32°C  │
+│ Quy tắc: Nếu T  │
+│ &gt; 30°C → Bật    │
+│ quạt            │
+└────────┬────────┘
+         ↓
+      [Quạt ON]
+</code></pre>
+<hr>
+<h3>**LEVEL 2: Tầng kiến trúc hệ thống (Nhìn từ giữa)**</h3>
+<pre><code>┌──────────────────────────────────────────────────┐
+│                  SMART HOME SYSTEM               │
+├──────────────────────────────────────────────────┤
+│                                                  │
+│  ┌─────────────┐    ┌────────────── ┐            │
+│  │  Sensors    │───→│   ESP32       │            │
+│  │ (5 loại)    │    │ (xử lý)       │            │
+│  └─────────────┘    └── ┬───────────┘            │
+│                        │                         │
+│        ┌─────────────── ┼──────────────┐         │
+│        │               │               │         │
+│        ↓               ↓               ↓         │
+│   ┌─────────┐  ┌──────────┐  ┌─────────────┐     │
+│   │  Relay  │  │  Web     │  │   MQTT      │     │
+│   │(điều    │  │Dashboard │  │ (IoT cloud) │     │
+│   │ khiển)  │  │(UI)      │  │             │     │
+│   └─────────┘  └──────────┘  └─────────────┘     │
+│                                                  │
+└──────────────────────────────────────────────────┘
+</code></pre>
+<hr>
+<h3>**LEVEL 3: Tầng logic hoạt động (Nhìn chi tiết)**</h3>
+<pre><code>┌────────────────────────────────────────────────────┐
+│         VÒNG LẶP HOẠT ĐỘNG (Main Loop)            │
+│              (lặp mỗi ~10 millisecond)            │
+└────────────────────────────────────────────────────┘
+
+Iteration 1 (T=0ms):
+  ├─ [1] WiFi check: OK ✓
+  ├─ [2] MQTT check: OK ✓
+  ├─ [3] Sensor read: Not yet (timer not ready)
+  └─ [4] Done
+
+Iteration 2 (T=10ms):
+  ├─ [1] WiFi check: OK ✓
+  ├─ [2] MQTT check: OK ✓
+  ├─ [3] Sensor read: Not yet
+  └─ [4] Done
+
+... (lặp ~500 lần)
+
+Iteration 501 (T=5000ms = 5 giây):
+  ├─ [1] WiFi check: OK ✓
+  ├─ [2] MQTT check: OK ✓
+  ├─ [3] Sensor read: ✅ TIME IS READY!
+  │      ├─ Đọc DHT22 (nhiệt độ + độ ẩm)
+  │      ├─ Đọc MQ-135 (khí gas)
+  │      ├─ Đọc BH1750 (ánh sáng)
+  │      ├─ Đọc PIR (chuyển động)
+  │      └─ So sánh với quy tắc
+  │         ├─ Nếu T &gt; 30°C AND ánh sáng &gt; 500 lux AND có người
+  │         │  → Bật quạt (Relay ON)
+  │         ├─ Nếu T &lt; 25°C AND không có người
+  │         │  → Tắt quạt (Relay OFF)
+  │         └─ Nếu khí &gt; 100 ppm
+  │            → Alert (LED đỏ + còi)
+  ├─ [4] Gửi data lên server (MQTT publish)
+  │      JSON: {temp: 32.5, humidity: 65, gas: 85, light: 800}
+  └─ [5] Lưu vào log file
+         Done
+
+Iteration 502 (T=5010ms):
+  ├─ [1] WiFi check: OK ✓
+  ├─ [2] MQTT check: OK ✓
+  ├─ [3] Sensor read: Not yet (5s timer reset)
+  └─ [4] Done
+
+... (vòng lặp tiếp tục vĩnh viễn)
+</code></pre>
+<hr>
+<h3>**LEVEL 4: Tầng dữ liệu (Nhìn flow dữ liệu)**</h3>
+<pre><code>┌─────────────┐
+│  Real World │
+│  (nhà thật) │
+└──────┬──────┘
+       │
+       ├─ Nhiệt độ: 32°C
+       ├─ Độ ẩm: 65%
+       ├─ Khí gas: 85 ppm
+       ├─ Ánh sáng: 800 lux
+       └─ Có chuyển động: Yes
+            ↓
+      ┌──────────────┐
+      │   Sensors    │
+      │(DHT, MQ, BH) │
+      └──────┬───────┘
+             ↓
+      ┌─────────────────────────────┐
+      │  ESP32 Processing           │
+      │ ┌─────────────────────────┐ │
+      │ │ 1. Read sensors (5s)    │ │
+      │ │ 2. Validate data        │ │
+      │ │ 3. Evaluate rules       │ │
+      │ │ 4. Decision:            │ │
+      │ │    T=32 &gt; 30 ✓          │ │
+      │ │    Light=800 &gt; 500 ✓    │ │
+      │ │    Motion=Yes ✓         │ │
+      │ │    → Result: RELAY ON   │ │
+      │ └─────────────────────────┘ │
+      └──────┬──────────────────────┘
+             │
+        ┌────┴────┬─────────┬──────────┐
+        ↓         ↓         ↓          ↓
+   ┌────────┐ ┌──────┐ ┌──────────┐ ┌──────┐
+   │ Relay  │ │ MQTT │ │Web API   │ │ Log  │
+   │ (GPIO) │ │ Pub  │ │ (JSON)   │ │(File)│
+   └────┬───┘ └──┬───┘ └────┬─────┘ └───┬──┘
+        │        │         │           │
+        ↓        ↓         ↓           ↓
+    [Fan ON]  [Push to] [Browser   [Lưu vào
+            [Broker]  shows data]   /log.csv]
+</code></pre>
+<hr>
+<h3>**LEVEL 5: Các quy tắc điều khiển (Business Logic)**</h3>
+<pre><code>RULE 1: Auto Fan Control
+┌──────────────────────────────────────────────┐
+│ IF (temp &gt; 30°C) AND (light &gt; 500 lux)       │
+│    AND (motion detected)                     │
+│ THEN Relay = ON (Quạt bật)                   │
+│ ELSE IF (temp &lt; 25°C) AND (NO motion)        │
+│      THEN Relay = OFF (Quạt tắt)             │
+└──────────────────────────────────────────────┘
+
+RULE 2: Gas Alert
+┌──────────────────────────────────────────────┐
+│ IF (gas_level &gt; 100 ppm)                     │
+│ THEN Alert: LED_red = ON, Buzzer beep 1s     │
+│ ELSE Alert OFF                               │
+└──────────────────────────────────────────────┘
+
+RULE 3: Safety Timeout
+┌──────────────────────────────────────────────┐
+│ IF (Relay ON for &gt; 30 minutes)               │
+│ THEN Force Relay OFF (safety)                │
+└──────────────────────────────────────────────┘
+</code></pre>
+<hr>
+<h3>**LEVEL 6: Giao tiếp (Communication)**</h3>
+<pre><code>┌────────────────────────────────────────────────┐
+│            COMMUNICATION PATHS                 │
+└────────────────────────────────────────────────┘
+
+Path 1: Web UI (HTTP)
+┌──────────┐  GET /api/latest   ┌────────┐
+│ Browser  │←─────────────────→ │ ESP32  │
+│ (Desktop)│  JSON sensor data  │Web     │
+└──────────┘                    │Server  │
+     ↓                          └────────┘
+   Shows gauge: Temp 32°C
+   Shows button: [ON] [OFF]
+
+Path 2: MQTT (IoT Protocol)
+┌────────────┐                   ┌────────┐
+│ ESP32      │ Publish every 5s  │ MQTT   │
+│            │────────────────→  │ Broker │
+│            │ home/sensors/data │        │
+│            │ {temp,humidity...}└────────┘
+│            │                        ↓
+│            │ Subscribe              ↓
+│            │ home/relay/control  ┌──────────┐
+│            │←─────────────────   │ Browser/ │
+│ (nhận lệnh)│ {action: "ON"}      │ Mobile   │
+└────────────┘                     │ App      │
+                                   └──────────┘
+
+Path 3: Local Storage (SPIFFS)
+┌────────┐                    ┌──────────┐
+│ ESP32  │ Append every 5s    │ Log File │
+│        │─────────────────→  │ /log.csv │
+│        │ {ts, T, H, gas...} │          │
+└────────┘                    └──────────┘
+</code></pre>
+<hr>
+<h3>**LEVEL 7: Toàn cảnh (Big Picture)**</h3>
+<pre><code>                    🌐 CLOUD (MQTT Broker)
+                            ↑
+                    [Publish: Sensor data]
+                            ↓
+                   [Subscribe: Commands]
+                            ↑
+         ┌──────────────────┼──────────────────┐
+         │                  │                  │
+    ┌────▼────┐      ┌──────▼──────┐    ┌─────▼─────┐
+    │ WiFi    │      │  ESP32      │    │ Relay     │
+    │Router   │◄────►│ (Core)      │◄──►│ Module    │
+    └─────────┘      │ • Sensors   │    │ (Control) │
+                     │ • Logic     │    └──────┬────┘
+                     │ • Web server│           │
+                     │ • MQTT      │           │ GPIO5
+                     └──────┬──────┘           │
+                            │                  │
+                       ┌────▼──────────────────▼──┐
+                       │   Real-World Output      │
+                       │   • Fan (ON/OFF)         │
+                       │   • Light (ON/OFF)       │
+                       │   • Alarm (beep)         │
+                       │   • LED (status)         │
+                       └──────────────────────────┘
+</code></pre>
+<hr>
+<h2>**TÓM TẮT 1 VÒN LẶP (1 Cycle = ~5 giây)**</h2>
+<pre><code>START of cycle
+     ↓
+[1] Check WiFi: Connected? → Yes/No
+[2] Check MQTT: Connected? → Yes/No
+[3] Wait 5 seconds (non-blocking timer)
+[4] ✅ 5 seconds elapsed
+     ↓
+[5] Read DHT22:  T=32°C, H=65%
+[6] Read MQ-135: Gas=85ppm
+[7] Read BH1750: Light=800lux
+[8] Read PIR:    Motion=Yes
+     ↓
+[9] EVALUATE RULES:
+    Rule 1: T(32) &gt; 30 ✓ &amp; Light(800) &gt; 500 ✓ &amp; Motion ✓
+    → Action: Relay ON
+    
+    Rule 2: Gas(85) &lt; 100 ✓
+    → No alert
+    
+    Rule 3: Relay been ON for 5 min &lt; 30 min ✓
+    → No force-off
+     ↓
+[10] EXECUTE:
+     GPIO5 = HIGH (Relay trigger)
+     LED_green = ON
+     Buzzer = OFF
+     ↓
+[11] PUBLISH to MQTT:
+     Topic: home/sensors/data
+     JSON: {"ts":1700500000,"temp":32,"humidity":65,"gas":85,"light":800,"motion":true,"relay":true}
+     ↓
+[12] APPEND to LOG:
+     File: /log.csv
+     Content: same JSON as above
+     ↓
+[13] WAIT for next cycle (5 seconds)
+     During this wait:
+     - WiFi checks happen (every 30s)
+     - MQTT loops run (async)
+     - Web requests handled (realtime)
+     - Relay stays ON (relay.state = true)
+     ↓
+[14] After 5 seconds → BACK TO STEP 1
+</code></pre>
+<hr>
+<h2>**CÁC KHÁI NIỆM CHÍNH**</h2>
+<table>
+<thead>
+<tr>
+<th align="left">Khái niệm</th>
+<th align="left">Ý nghĩa</th>
+<th align="left">Ví dụ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>Non-blocking</strong></td>
+<td align="left">Các task chạy song song (không chờ)</td>
+<td align="left">WiFi check + MQTT + Web chạy cùng lúc</td>
+</tr>
+<tr>
+<td align="left"><strong>Timer-based</strong></td>
+<td align="left">Dùng <code>millis()</code> để check "lâu chưa"</td>
+<td align="left">Nếu (now - last) &gt;= 5000ms thì đọc</td>
+</tr>
+<tr>
+<td align="left"><strong>Threshold</strong></td>
+<td align="left">So sánh giá trị với chuẩn</td>
+<td align="left">Nếu T &gt; 30°C thì bật quạt</td>
+</tr>
+<tr>
+<td align="left"><strong>Callback</strong></td>
+<td align="left">Hàm tự động chạy khi có event</td>
+<td align="left">MQTT nhận message → <code>onMQTTMessage()</code></td>
+</tr>
+<tr>
+<td align="left"><strong>Publish</strong></td>
+<td align="left">Gửi data ra ngoài</td>
+<td align="left">ESP32 → MQTT broker</td>
+</tr>
+<tr>
+<td align="left"><strong>Subscribe</strong></td>
+<td align="left">Nghe data từ ngoài</td>
+<td align="left">Web → lắng nghe từ MQTT</td>
+</tr>
+<tr>
+<td align="left"><strong>Relay</strong></td>
+<td align="left">Công tắc điện tử</td>
+<td align="left">GPIO5 HIGH → Relay click → Fan ON</td>
+</tr>
+<tr>
+<td align="left"><strong>Log</strong></td>
+<td align="left">Ghi nhận hành động</td>
+<td align="left">Mỗi 5s lưu vào /log.csv</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>**ĐỐI TƯỢNG NGƯỜI DÙNG (User Journey)**</h2>
+<pre><code>User tại nhà:
+1. Mở browser → 192.168.1.100
+2. Thấy dashboard: T=32°C, H=65%, quạt ON (LED green)
+3. Click nút [OFF] để tắt quạt
+4. Quạt tắt trong 1 giây
+5. Dashboard cập nhật: LED OFF
+6. Xem lịch sử log: "Relay ON at 17:30, OFF at 17:35"
+7. Hài lòng → Đóng browser
+</code></pre>
+<hr>
+<p><strong>Bây giờ bạn hiểu "nguyên lý tổng quát" của toàn dự án chưa? Từ level khái niệm đến level chi tiết thực thi?</strong></p>
+<p>Có cần giải thích thêm điểm nào cụ thể không?</p>
+
+</body>
+</html>

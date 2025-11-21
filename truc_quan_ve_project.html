@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Converted from Markdown</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      color: #333;
+    }
+    h1, h2, h3 { color: #333; margin-top: 1.5em; margin-bottom: 0.5em; }
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.2em; }
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+      font-family: 'Courier New', monospace;
+      line-height: 1.4;
+    }
+    blockquote {
+      border-left: 4px solid #ddd;
+      margin: 1em 0;
+      padding-left: 20px;
+      color: #666;
+      font-style: italic;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f5f5f5;
+      font-weight: bold;
+    }
+    ul, ol {
+      margin: 1em 0;
+      padding-left: 2em;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+  </style>
+</head>
+<body>
+<img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
+
+<h1>Giải Thích Logic Tầng 2 &amp; Tầng 3 Một Cách Trực Quan</h1>
+<h2>🎯 Sơ Đồ Tổng Quan 3 Tầng</h2>
+<pre><code>┌──────────────────────────────────────────────────────────────┐
+│              SMART HOME SYSTEM - 3 TẦNG                      │
+└──────────────────────────────────────────────────────────────┘
+
+TẦNG 1: CẢM BIẾN (SENSOR LAYER)
+└─ Thế giới vật lý
+   ├─ Nhiệt độ 28°C → DHT22 → tín hiệu 1-wire
+   ├─ Độ ẩm 60% → DHT22 → tín hiệu 1-wire
+   ├─ Khí CO2 cao → MQ-135 → điện áp 2.5V
+   ├─ Ánh sáng sáng → BH1750 → giá trị lux 550
+   ├─ Có người → HC-SR501 → GPIO = HIGH
+   └─ Sáng → LDR → điện áp 2.0V
+
+         ↓ (Dữ liệu raw từ cảm biến)
+
+┌──────────────────────────────────────────────────────────────┐
+│  TẦNG 2: XỬ LÝ LOGIC (PROCESSING LAYER) ⭐ TRÁI TIM HỆ THỐNG │
+│  ═════════════════════════════════════════════════════════   │
+│  &quot;Dữ liệu này có ý nghĩa gì? Tôi phải làm gì?&quot;             │
+└──────────────────────────────────────────────────────────────┘
+
+   Step 1: NHẬP DỮ LIỆU &amp; HIỂU NGHĨA
+   ├─ Nhiệt độ 28°C = &quot;Nóng&quot; (&gt; 30°C có thể quá nóng)
+   ├─ Độ ẩm 60% = &quot;Bình thường&quot; (20-80% là ok)
+   ├─ Khí 100ppm = &quot;Bình thường&quot; (&lt; 100 là an toàn)
+   ├─ Ánh sáng 550 lux = &quot;Khá sáng&quot; (&gt; 500 là sáng)
+   ├─ Có người = true (phát hiện được chuyển động)
+   └─ Sáng = true (không phải ban đêm)
+
+   Step 2: ĐÁNH GIÁ QUY TẮC (Logic nếu-thì)
+   ├─ RULE 1: Nếu (Nóng 28 ĐẠT) + (Sáng ĐẠT) + (Có người ĐẠT)
+   │          → Kết luận: &quot;BAO LÂU RỒI&quot;
+   │          → Hành động: BẬT QUẠT
+   │
+   ├─ RULE 2: Nếu (Khí &gt; 100 ppm)
+   │          → Kết luận: &quot;Nguy hiểm&quot;
+   │          → Hành động: BẬT ĐÈN ĐỎ + KÊU BÀO ĐỘNG
+   │
+   └─ RULE 3: Nếu (Ánh sáng &lt; 50 lux)
+              → Kết luận: &quot;Tối đen&quot;
+              → Hành động: TẮT QUẠT (ngủ)
+
+   Step 3: PHÁT HÀNH LỆNH ĐIỀU KHIỂN
+   └─ Kích hoạt GPIO để điều khiển thiết bị
+      ├─ GPIO5 = HIGH (bật relay → quạt chạy)
+      ├─ GPIO26 = HIGH (bật LED đỏ)
+      └─ GPIO25 = HIGH (bật buzzer)
+
+         ↓ (Lệnh điều khiển + Dữ liệu để báo cáo)
+
+┌──────────────────────────────────────────────────────────────┐
+│  TẦNG 3: GIAO TIẾP (COMMUNICATION LAYER) ⭐ NỐI KẾT NGOÀI   │
+│  ══════════════════════════════════════════════════════════  │
+│  &quot;Gửi tin nhắn ra ngoài để người khác biết&quot;               │
+└──────────────────────────────────────────────────────────────┘
+
+   Step 1: ĐÓNG GÓI THÔNG TIN
+   ├─ Lấy dữ liệu từ Tầng 2:
+   │  {
+   │    &quot;temp&quot;: 28,
+   │    &quot;humidity&quot;: 60,
+   │    &quot;gas&quot;: 100,
+   │    &quot;light&quot;: 550,
+   │    &quot;motion&quot;: true,
+   │    &quot;relay&quot;: &quot;ON&quot;
+   │  }
+   └─ Format thành JSON (chuẩn giao tiếp)
+
+   Step 2: CHỌN KÊNH GIAO TIẾP
+   ├─ 📤 Gửi qua MQTT (Internet → Broker → Điện thoại/PC)
+   ├─ 📝 Lưu vào SPIFFS (File log để xem lịch sử)
+   └─ 🌐 Cập nhật Web API (Dashboard hiển thị realtime)
+
+   Step 3: LẮNG NGHE LỆNH TỪ NGOÀI
+   ├─ 📥 Nhận từ MQTT (User bấm nút trên điện thoại)
+   ├─ 📥 Nhận từ Web Button (User bấm nút trên website)
+   └─ ⚙️ Cập nhật cấu hình (User thay đổi ngưỡng từ ứng dụng)
+
+   Step 4: PHẢN HỒI VỀ TẦNG 2
+   └─ Gửi lại lệnh cho Tầng 2:
+      &quot;User vừa bấm tắt quạt qua điện thoại&quot;
+      → Tầng 2 nhận lệnh → Tắt relay
+
+         ↑↓ (Thông tin 2 chiều)
+         
+   Giao tiếp với thế giới ngoài
+   ├─ Smartphone app
+   ├─ Web dashboard
+   ├─ Các hệ thống khác (Node-RED, Home Assistant)
+   └─ Cloud services
+</code></pre>
+<hr>
+<h2>📊 TẦNG 2: XỬ LÝ LOGIC - Giải Thích Trực Quan</h2>
+<h3><strong>Ví Dụ 1: Quạt Tự Động Bật</strong></h3>
+<pre><code>Tình Huống Thực Tế:
+═══════════════════════════════════════════════════════════
+
+Vào buổi trưa:
+  👤 Có người ngồi trong phòng
+  ☀️ Cửa sổ mở ra, ánh sáng chiếu vào
+  🌡️ Nhiệt độ phòng lên 28°C
+  💨 Quạt vẫn tắt
+
+  🤔 Bạn sẽ làm gì?
+  → &quot;Trời nóng + có ánh sáng + có người&quot;
+  → &quot;Nên bật quạt để mát&quot;
+
+═══════════════════════════════════════════════════════════
+
+Tầng 2 của ESP32 làm tương tự:
+
+  1️⃣ ĐỌC DỮ LIỆU:
+     ├─ Cảm biến DHT22 báo: Nhiệt độ = 28°C
+     ├─ Cảm biến BH1750 báo: Ánh sáng = 550 lux (sáng)
+     └─ Cảm biến PIR báo: Motion = true (có người)
+
+  2️⃣ KIỂM TRA QUY TẮC (IF-THEN):
+     ┌─────────────────────────────────────────────────┐
+     │ IF (temp &gt; 30 OR temp = 28) AND                │
+     │    (light &gt; 500)            AND                 │
+     │    (motion = true)                             │
+     │ THEN Bật quạt ✅                               │
+     └─────────────────────────────────────────────────┘
+     
+     ✅ Nhiệt độ: 28 (gần &gt; 30) ✓
+     ✅ Ánh sáng: 550 (&gt; 500) ✓
+     ✅ Có người: true ✓
+     
+     → TẤT CẢ ĐỀU ĐÚNG → BẬT QUẠT
+
+  3️⃣ PHÁT HÀNH LỆNH:
+     ├─ GPIO5 = HIGH (kích hoạt relay)
+     ├─ Relay kéo được tiếp điểm
+     ├─ Quạt điện nhận 220V
+     └─ 💨 QUẠT CHẠY!
+
+  4️⃣ CẬP NHẬT TRẠNG THÁI:
+     ├─ Ghi nhớ: &quot;Relay = ON&quot;
+     ├─ Ghi nhớ lúc bật: &quot;T = 2:30 PM&quot;
+     └─ Chuẩn bị dữ liệu báo cáo cho Tầng 3
+</code></pre>
+<hr>
+<h3><strong>Ví Dụ 2: Cảnh Báo Khí Gas</strong></h3>
+<pre><code>Tình Huống Thực Tế:
+═══════════════════════════════════════════════════════════
+
+Trong phòng:
+  🔥 Ai đó chuẩn bị nấu ăn
+  💨 Các khí từ bếp phát tán
+  ⚠️ Nồng độ CO2 lên 120 ppm (vượt ngưỡng 100)
+
+  🤔 Bạn sẽ làm gì?
+  → &quot;Khí cao! Có thể nguy hiểm&quot;
+  → &quot;Cần cảnh báo ngay&quot;
+
+═══════════════════════════════════════════════════════════
+
+Tầng 2 của ESP32 làm tương tự:
+
+  1️⃣ ĐỌC DỮ LIỆU:
+     └─ Cảm biến MQ-135 báo: Gas = 120 ppm
+
+  2️⃣ KIỂM TRA QUY TẮC:
+     ┌─────────────────────────────────────────────────┐
+     │ IF (gas &gt; 100) THEN Cảnh báo ⚠️                │
+     └─────────────────────────────────────────────────┘
+     
+     ⚠️ Gas: 120 (&gt; 100) ✓
+     
+     → ĐIỀU KIỆN ĐÚNG → BẬT CẢNH BÁO
+
+  3️⃣ PHÁT HÀNH LỆNH:
+     ├─ GPIO26 = HIGH (bật LED đỏ)
+     │  └─ 🔴 ĐÈN ĐỎ SÁng lên
+     │
+     ├─ GPIO25 = HIGH (bật buzzer)
+     │  └─ 📢 KÊUU... KÊUU... (kêu 2 giây)
+     │
+     └─ Sau 2 giây tắt buzzer nhưng LED vẫn sáng
+        (để nhắc nhở người dùng có lỗi)
+
+  4️⃣ CẬP NHẬT TRẠNG THÁI:
+     ├─ Ghi nhớ: &quot;Alert = Gas High&quot;
+     └─ Chuẩn bị dữ liệu báo cáo: &quot;Gas mức nguy hiểm: 120 ppm&quot;
+</code></pre>
+<hr>
+<h3><strong>Ví Dụ 3: Chế Độ Ngủ Ban Đêm</strong></h3>
+<pre><code>Tình Huống Thực Tế:
+═══════════════════════════════════════════════════════════
+
+Vào buổi tối:
+  🌙 Trời tối, không có ánh sáng
+  💡 Ánh sáng trong phòng &lt; 50 lux (tối)
+  😴 Mọi người đang ngủ
+
+  🤔 Bạn sẽ làm gì?
+  → &quot;Tối rồi&quot;
+  → &quot;Mọi thiết bị nên ở chế độ ngủ&quot;
+
+═══════════════════════════════════════════════════════════
+
+Tầng 2 của ESP32 làm tương tự:
+
+  1️⃣ ĐỌC DỮ LIỆU:
+     └─ Cảm biến BH1750 báo: Light = 30 lux (tối)
+
+  2️⃣ KIỂM TRA QUY TẮC:
+     ┌─────────────────────────────────────────────────┐
+     │ IF (light &lt; 50) THEN Night Mode ✓              │
+     │   → Tắt tất cả thiết bị                        │
+     └─────────────────────────────────────────────────┘
+     
+     🌙 Ánh sáng: 30 (&lt; 50) ✓
+     
+     → NIGHT MODE BẬT → TẮT QUẠT
+
+  3️⃣ PHÁT HÀNH LỆNH:
+     ├─ GPIO5 = LOW (force tắt relay)
+     │  └─ Quạt tắt (tiết kiệm điện)
+     │
+     ├─ Tất cả LED tắt (không làm phiền)
+     │  └─ Tối rơi
+     │
+     └─ Hệ thống chuyển sang chế độ &quot;sleep&quot;
+        (giảm power consumption)
+
+  4️⃣ CẬP NHẬT TRẠNG THÁI:
+     ├─ Ghi nhớ: &quot;Night Mode = Active&quot;
+     ├─ Ghi nhớ: &quot;Relay forced OFF&quot;
+     └─ Chuẩn bị dữ liệu báo cáo: &quot;Chế độ ngủ được kích hoạt&quot;
+</code></pre>
+<hr>
+<h3><strong>Ví Dụ 4: An Toàn - Auto Shutoff (30 phút)</strong></h3>
+<pre><code>Tình Huống Thực Tế:
+═══════════════════════════════════════════════════════════
+
+Quạt vừa bật lúc 2:30 PM:
+  2:30 → Quạt bật (Rule 1)
+  2:35 → Vẫn chạy
+  2:45 → Vẫn chạy
+  3:00 → Đã chạy 30 phút
+  
+  🤔 Điều gì sẽ xảy ra?
+  → Quạt chạy lâu → Có thể quá nóng
+  → Cần tắt để bảo vệ motor
+
+═══════════════════════════════════════════════════════════
+
+Tầng 2 của ESP32 làm tương tự:
+
+  1️⃣ THEO DÕI THỜI GIAN:
+     ├─ Lúc 2:30: Quạt bật
+     │  └─ Ghi nhớ: relayOnTime = 2:30
+     │
+     └─ Mỗi 5 giây, kiểm tra:
+        &quot;Đã chạy bao lâu?&quot;
+        relayOnTime = 2:30
+        currentTime = 3:00
+        → Đã chạy 30 phút ⚠️
+
+  2️⃣ KIỂM TRA NGƯỠNG:
+     ┌─────────────────────────────────────────────────┐
+     │ IF (relay ON time &gt; 30 minutes) THEN           │
+     │   Force Shutoff ⚡                             │
+     └─────────────────────────────────────────────────┘
+     
+     ⏱️ Thời gian: 30 phút (= 30 phút) ✓
+     
+     → VƯỢT NGƯỠNG → FORCE TẮT
+
+  3️⃣ PHÁT HÀNH LỆNH:
+     ├─ GPIO5 = LOW (bắt buộc tắt relay)
+     │  └─ 💨 QUẠT TẮTNGAY (bảo vệ motor)
+     │
+     └─ Ghi log: &quot;Relay shutoff do timeout&quot;
+
+  4️⃣ CẬP NHẬT TRẠNG THÁI:
+     ├─ Ghi nhớ: &quot;Relay tắt do safety&quot;
+     └─ Chuẩn bị dữ liệu báo cáo: &quot;Safety trigger: 30 min timeout&quot;
+</code></pre>
+<hr>
+<h2>🌐 TẦNG 3: GIAO TIẾP - Giải Thích Trực Quan</h2>
+<h3><strong>Khái Niệm Chính: &quot;Gửi Tin &amp; Nhận Lệnh&quot;</strong></h3>
+<pre><code>TẦNG 3 giống như NHÂN VIÊN GỬI ĐIỆN:
+
+Tầng 2 chuẩn bị thông tin:
+┌──────────────────────────────────────┐
+│ &quot;Lúc 2:30 PM                        │
+│  Nhiệt độ: 28°C                      │
+│  Độ ẩm: 60%                         │
+│  Gas: 100 ppm                        │
+│  Ánh sáng: 550 lux                   │
+│  Có người: YES                       │
+│  Quạt: ON&quot;                           │
+└──────────────────────────────────────┘
+          ↓
+
+TẦNG 3 (Nhân viên gửi điện):
+
+┌─ BƯỚC 1: ĐÓNG GÓI ────────────────────────────────────┐
+│ &quot;Tôi sẽ viết lại thông tin này thành:              │
+│  JSON format (chuẩn)                               │
+│  ───────────────────                               │
+│  {                                                 │
+│    &quot;ts&quot;: 1732018678,                             │
+│    &quot;temp&quot;: 28.0,                                 │
+│    &quot;humidity&quot;: 60.0,                             │
+│    &quot;gas&quot;: 100,                                   │
+│    &quot;light&quot;: 550,                                 │
+│    &quot;motion&quot;: true,                               │
+│    &quot;relay&quot;: &quot;ON&quot;                                 │
+│  }&quot;                                              │
+└──────────────────────────────────────────────────────┘
+          ↓
+
+┌─ BƯỚC 2: CHỌN KÊNH GỬI ──────────────────────────────┐
+│ &quot;Tôi có 3 cách gửi thông tin này:                 │
+│                                                   │
+│ 📤 Kênh 1: MQTT (Internet)                        │
+│    → Gửi lên MQTT Broker                          │
+│    → Điện thoại/PC đăng ký sẽ nhận                │
+│    → Realtime, nhanh chóng                        │
+│                                                   │
+│ 📝 Kênh 2: SPIFFS (File lưu trữ)                 │
+│    → Lưu vào thẻ nhớ nội bộ                       │
+│    → Lưu lại lịch sử mãi mãi                      │
+│    → Để xem lịch sử sau này                       │
+│                                                   │
+│ 🌐 Kênh 3: Web Server (Website)                   │
+│    → Lưu trong RAM của ESP32                      │
+│    → Khi mở website → hiển thị realtime           │
+│    → Tốc độ nhanh nhất&quot;                           │
+│                                                   │
+└──────────────────────────────────────────────────────┘
+          ↓↓↓
+
+┌─ BƯỚC 3: GỬI ĐI ─────────────────────────────────────┐
+│                                                   │
+│ 📤 MQTT:                                         │
+│    ESP32 → (WiFi) → Broker → Smartphone/PC      │
+│    User thấy đèn báo: &quot;Quạt đang ON&quot;            │
+│                                                   │
+│ 📝 SPIFFS:                                       │
+│    Dữ liệu → Lưu vào file /log.csv              │
+│    Dòng #1527: 2:30 PM, Relay ON...            │
+│    Dòng #1528: 2:35 PM, Temp 28°C...           │
+│    Dòng #1529: 2:40 PM, Gas 100ppm...          │
+│                                                   │
+│ 🌐 Web:                                         │
+│    Khi user mở website → Browser gửi request    │
+│    ESP32 trả lại dữ liệu ngay lập tức            │
+│    Website update hiển thị mỗi 1 giây           │
+│                                                   │
+└──────────────────────────────────────────────────────┘
+          ↓
+
+┌─ BƯỚC 4: LẮNG NGHE LỆH TỪ NGOÀI ──────────────────────┐
+│ &quot;Ngoài việc gửi, tôi cũng lắng nghe               │
+│  lệnh từ ngoài:                                  │
+│                                                   │
+│ 📥 Từ MQTT:                                      │
+│    User trên điện thoại bấm: &quot;Tắt Quạt&quot;        │
+│    → MQTT gửi lệnh: &quot;relay control OFF&quot;         │
+│    → Tôi nhận được                               │
+│    → Báo cho Tầng 2                              │
+│    → Tầng 2 thực hiện (tắt quạt)                │
+│                                                   │
+│ 📥 Từ Web Button:                                │
+│    User trên website bấm: &quot;ON&quot;                   │
+│    → Website gửi POST request                    │
+│    → Tôi nhận được                               │
+│    → Báo cho Tầng 2                              │
+│    → Tầng 2 thực hiện (bật quạt)                │
+│                                                   │
+│ ⚙️ Config Update:                                │
+│    User thay đổi: &#39;Ngưỡng nhiệt độ = 32°C&#39;     │
+│    → Gửi JSON mới                                │
+│    → Tôi nhận được                               │
+│    → Lưu cấu hình mới                            │
+│    → Tầng 2 sử dụng ngưỡng mới&quot;                 │
+│                                                   │
+└──────────────────────────────────────────────────────┘
+          ↓
+
+┌─ BƯỚC 5: PHẢN HỒI ────────────────────────────────────┐
+│ &quot;Sau khi nhận lệnh, tôi gửi lại confirm:        │
+│                                                   │
+│ User bấm &#39;OFF&#39; qua MQTT                         │
+│   → Tầng 2 tắt relay                             │
+│   → Tôi gửi lại: &#39;Status: Relay OFF&#39;            │
+│   → Website nhìn thấy: ✅ Quạt tắt rồi          │
+│   → User yên tâm&quot;                                │
+│                                                   │
+└──────────────────────────────────────────────────────┘
+</code></pre>
+<hr>
+<h2>🔄 Quy Trình Hoàn Chỉnh (Timeline Realtime)**</h2>
+<pre><code>├─ ⏱️ Lúc 2:30 PM:
+│  ├─ Nhiệt độ lên 28°C
+│  ├─ Ánh sáng vào 550 lux (mở cửa)
+│  ├─ Motion = true (có người ngồi)
+│  │
+│  └─ [TẦNG 2 hoạt động]
+│     ├─ &quot;Nóng + Sáng + Có người&quot; ✓
+│     ├─ RULE 1 kích hoạt
+│     └─ GPIO5 = HIGH → RELAY ON → 💨 QUẠT CHẠY
+│
+│
+├─ ⏱️ Lúc 2:31 PM (1 phút sau):
+│  ├─ [TẦNG 2 mỗi 5s kiểm tra 1 lần]
+│  │  ├─ Còn nóng + Sáng + Có người?
+│  │  └─ &quot;YES&quot; → Relay vẫn ON
+│  │
+│  ├─ [TẦNG 3 gửi dữ liệu]
+│  │  ├─ Format JSON
+│  │  ├─ 📤 MQTT: &quot;Relay status: ON&quot;
+│  │  ├─ 📝 SPIFFS: Lưu log &quot;2:31, Relay ON, Temp 28°C&quot;
+│  │  └─ 🌐 Web API: currentReadings update
+│  │
+│  └─ [User thấy trên website]
+│     └─ 🔴 Relay: ON
+│        🌡️ Temp: 28°C
+│        💡 Light: 550 lux
+│
+│
+├─ ⏱️ Lúc 2:40 PM (10 phút sau):
+│  ├─ Quạt vẫn chạy
+│  ├─ Nhưng nhiệt độ giảm xuống: 25°C
+│  ├─ User không còn ngồi: motion = false
+│  │
+│  └─ [TẦNG 2 kiểm tra]
+│     ├─ &quot;Temp &lt; 25 + No motion&quot;
+│     ├─ RULE 1B kích hoạt
+│     └─ GPIO5 = LOW → RELAY OFF → ⛔ QUẠT TẮT
+│
+│
+├─ ⏱️ Lúc 2:45 PM (User bấm điện thoại):
+│  ├─ [User hành động]
+│  │  └─ Mở app điện thoại → bấm &quot;BẬT QUẠT&quot;
+│  │
+│  ├─ [TẦNG 3 nhận lệnh]
+│  │  ├─ MQTT message đến: &quot;relay control ON&quot;
+│  │  └─ Callback function được gọi
+│  │
+│  ├─ [TẦNG 3 gửi cho TẦNG 2]
+│  │  └─ &quot;User command: bật relay&quot;
+│  │
+│  ├─ [TẦNG 2 thực hiện]
+│  │  ├─ GPIO5 = HIGH (không cần kiểm tra rule)
+│  │  └─ 💨 QUẠT CHẠY (vì user muốn)
+│  │
+│  ├─ [TẦNG 3 phản hồi]
+│  │  ├─ Publish: &quot;Relay status: ON (manual)&quot;
+│  │  └─ Website thấy ngay → ✅ Bấm thành công
+│  │
+│  └─ User yên tâm
+│
+│
+├─ ⏱️ Lúc 3:00 PM (30 phút sau, quạt vẫn ON):
+│  ├─ [TẦNG 2 kiểm tra safety]
+│  │  ├─ &quot;Relay ON từ 2:30 đến 3:00&quot;
+│  │  ├─ = 30 phút
+│  │  ├─ VƯỢT NGƯỠNG 30 phút
+│  │  └─ SAFETY RULE kích hoạt
+│  │
+│  ├─ [TẦNG 2 force tắt]
+│  │  ├─ GPIO5 = LOW (bắt buộc)
+│  │  └─ ⛔ QUẠT TẮT (bảo vệ motor)
+│  │
+│  ├─ [TẦNG 3 báo cáo]
+│  │  ├─ 📤 MQTT: &quot;Safety: Relay timeout 30min&quot;
+│  │  ├─ 🔔 Alert: Nhắc người dùng biết
+│  │  └─ Website nhìn thấy: ⚠️ &quot;Quạt auto-tắt sau 30 phút&quot;
+│  │
+│  └─ Hệ thống bảo vệ chính mình
+│
+│
+└─ ⏱️ Lúc 3:05 PM (tối đen):
+   ├─ Trời tối → Ánh sáng &lt; 50 lux
+   │
+   ├─ [TẦNG 2 kiểm tra]
+   │  ├─ &quot;Night Mode: light &lt; 50&quot;
+   │  └─ RULE 3 kích hoạt
+   │
+   ├─ [TẦNG 2 tắt tất cả]
+   │  ├─ GPIO5 = LOW (quạt tắt)
+   │  ├─ GPIO26/27 = LOW (LED tắt)
+   │  └─ Hệ thống ngủ
+   │
+   ├─ [TẦNG 3 báo cáo]
+   │  ├─ 📤 MQTT: &quot;Night mode active&quot;
+   │  └─ Website: 🌙 &quot;Chế độ ngủ&quot;
+   │
+   └─ Tiết kiệm điện, không làm phiền
+</code></pre>
+<hr>
+<h2>📊 So Sánh Tầng 2 vs Tầng 3</h2>
+<table>
+<thead>
+<tr>
+<th align="left">Khía Cạnh</th>
+<th align="left"><strong>TẦNG 2: XỬ LÝ</strong></th>
+<th align="left"><strong>TẦNG 3: GIAO TIẾP</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>Chức năng</strong></td>
+<td align="left">Đọc dữ liệu + Quyết định</td>
+<td align="left">Gửi dữ liệu + Nhận lệnh</td>
+</tr>
+<tr>
+<td align="left"><strong>Tốc độ</strong></td>
+<td align="left">Nhanh (miligiây)</td>
+<td align="left">Chậm hơn (có WiFi delay)</td>
+</tr>
+<tr>
+<td align="left"><strong>Tâm huyết</strong></td>
+<td align="left">&quot;Logic dùng để làm gì?&quot;</td>
+<td align="left">&quot;Cho ai biết?&quot;</td>
+</tr>
+<tr>
+<td align="left"><strong>Ví dụ</strong></td>
+<td align="left">Temp 28°C → bật quạt</td>
+<td align="left">Gửi tin &quot;Quạt ON&quot; qua MQTT</td>
+</tr>
+<tr>
+<td align="left"><strong>Có lỗi</strong></td>
+<td align="left">Hệ thống dừng (nguy hiểm)</td>
+<td align="left">Không gửi được, user không biết</td>
+</tr>
+<tr>
+<td align="left"><strong>Độ phức tạp</strong></td>
+<td align="left">Cao (nhiều quy tắc)</td>
+<td align="left">Trung bình (giao tiếp)</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🎓 Tóm Tắt Dễ Hiểu</h2>
+<p><strong>TẦNG 2 (Xử Lý Logic):</strong></p>
+<ul>
+<li>🧠 &quot;Tôi là bộ não&quot;</li>
+<li>📖 Đọc cảm biến, hiểu ý nghĩa</li>
+<li>🤔 Quyết định nên làm gì</li>
+<li>⚙️ Phát hành lệnh điều khiển</li>
+<li>🛡️ Kiểm tra an toàn</li>
+</ul>
+<p><strong>TẦNG 3 (Giao Tiếp):</strong></p>
+<ul>
+<li>📞 &quot;Tôi là nhân viên điện thoại&quot;</li>
+<li>📤 Gửi tin nhắn (MQTT, Web, File)</li>
+<li>📥 Lắng nghe lệnh từ ngoài</li>
+<li>🔄 Phản hồi lại</li>
+<li>🌍 Nối kết hệ thống ra ngoài thế giới</li>
+</ul>
+<p><strong>Cả hai cùng làm việc:</strong></p>
+<ul>
+<li>✅ Tầng 2 làm → Tầng 3 báo cáo</li>
+<li>✅ Tầng 3 nhận lệnh → Báo cho Tầng 2</li>
+<li>✅ Vòng lặp mãi mãi, 24/7</li>
+</ul>
+<p>Đó là nguyên lý hoạt động của Smart Home System - <strong>đơn giản, trực quan, hiệu quả</strong>!</p>
+
+</body>
+</html>
