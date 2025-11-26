@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Converted from Markdown</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      color: #333;
+    }
+    h1, h2, h3 { color: #333; margin-top: 1.5em; margin-bottom: 0.5em; }
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.2em; }
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+      font-family: 'Courier New', monospace;
+      line-height: 1.4;
+    }
+    blockquote {
+      border-left: 4px solid #ddd;
+      margin: 1em 0;
+      padding-left: 20px;
+      color: #666;
+      font-style: italic;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f5f5f5;
+      font-weight: bold;
+    }
+    ul, ol {
+      margin: 1em 0;
+      padding-left: 2em;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+  </style>
+</head>
+<body>
+<h2><strong>Option A: Anomaly Detection (Dễ - Khuyên Làm Nhất) ⭐</strong></h2>
+<h3><strong>Khái Niệm AI</strong></h3>
+<p>Phát hiện khi <strong>giá trị cảm biến thay đổi bất thường</strong> so với lịch sử, chỉ ra sensor có vấn đề hoặc điều kiện bất thường xảy ra.</p>
+<h3><strong>Cách Hoạt Động</strong></h3>
+<pre><code>Lịch sử nhiệt độ (Tối qua):
+- 14:00 → 26°C
+- 14:05 → 26.5°C
+- 14:10 → 27°C
+- 14:15 → 27.5°C
+- 14:20 → 28°C
+(Thay đổi chậm, bình thường)
+
+Ngày hôm nay:
+- 15:00 → 28°C
+- 15:05 → 28.1°C
+- 15:10 → 29°C
+- 15:15 → 35°C ⚠️ ANOMALY!
+(Tăng 6°C trong 5 phút? Bất thường!)
+</code></pre>
+<h3><strong>Code C++ - 4 Phương Pháp</strong></h3>
+<p><strong>Phương Pháp 1: Delta Threshold (Dễ nhất)</strong></p>
+<pre><code class="language-cpp">#define TEMP_DELTA_THRESHOLD 5.0  // Ngưỡng 5°C
+#define TIME_WINDOW_MS 300000     // 5 phút
+
+float lastTemp = 25.0;
+unsigned long lastTempTime = 0;
+
+void detectTemperatureAnomaly() {
+  float currentTemp = readDHT22();
+  unsigned long now = millis();
+  
+  // Nếu thay đổi &gt; 5°C trong 5 phút → Anomaly
+  if (abs(currentTemp - lastTemp) &gt; TEMP_DELTA_THRESHOLD) {
+    if ((now - lastTempTime) &lt; TIME_WINDOW_MS) {
+      // ⚠️ ANOMALY DETECTED!
+      sendAlert(&quot;ANOMALY: Temp spike detected!&quot;);
+      digitalWrite(27, HIGH);  // LED đỏ
+      tone(25, 1000, 500);     // Buzzer
+    }
+  }
+  
+  lastTemp = currentTemp;
+  lastTempTime = now;
+}
+</code></pre>
+<p><strong>Phương Pháp 2: Moving Average (Chuẩn)</strong></p>
+<pre><code class="language-cpp">#define HISTORY_SIZE 12
+#define STD_DEV_THRESHOLD 2.0
+
+float tempHistory[HISTORY_SIZE];
+int historyIndex = 0;
+
+float calculateMovingAverage() {
+  float sum = 0;
+  for (int i = 0; i &lt; HISTORY_SIZE; i++) {
+    sum += tempHistory[i];
+  }
+  return sum / HISTORY_SIZE;
+}
+
+float calculateStdDev(float average) {
+  float variance = 0;
+  for (int i = 0; i &lt; HISTORY_SIZE; i++) {
+    float diff = tempHistory[i] - average;
+    variance += diff * diff;
+  }
+  return sqrt(variance / HISTORY_SIZE);
+}
+
+void detectAnomalyWithStdDev() {
+  float currentTemp = readDHT22();
+  
+  // Cập nhật lịch sử
+  tempHistory[historyIndex] = currentTemp;
+  historyIndex = (historyIndex + 1) % HISTORY_SIZE;
+  
+  // Tính trung bình và độ lệch chuẩn
+  float avg = calculateMovingAverage();
+  float stdDev = calculateStdDev(avg);
+  
+  // Nếu giá trị hiện tại lệch &gt; 2σ (2 lần độ lệch) → Anomaly
+  if (abs(currentTemp - avg) &gt; (STD_DEV_THRESHOLD * stdDev)) {
+    Serial.println(&quot;ANOMALY: Value outside 2-sigma range!&quot;);
+    // Alert
+  }
+}
+</code></pre>
+<p><strong>Phương Pháp 3: Z-Score (Chuyên Nghiệp)</strong></p>
+<pre><code class="language-cpp">/*
+Z-Score = (Value - Mean) / StdDev
+
+Z &gt; 3 → Quá bất thường (99.7% dữ liệu nằm trong ±3σ)
+Z &gt; 2 → Bất thường (95% dữ liệu nằm trong ±2σ)
+Z &gt; 1 → Hơi lạ (68% dữ liệu nằm trong ±1σ)
+*/
+
+float calculateZScore(float value, float mean, float stdDev) {
+  if (stdDev == 0) return 0;
+  return (value - mean) / stdDev;
+}
+
+void detectAnomalyZScore() {
+  float currentTemp = readDHT22();
+  float avg = calculateMovingAverage();
+  float stdDev = calculateStdDev(avg);
+  
+  float zScore = calculateZScore(currentTemp, avg, stdDev);
+  
+  if (abs(zScore) &gt; 2.5) {
+    Serial.println(&quot;ANOMALY: Z-Score = &quot; + String(zScore));
+    Serial.println(&quot;Alert: Temperature anomaly detected!&quot;);
+  }
+}
+</code></pre>
+<p><strong>Phương Pháp 4: Isolation Forest Concept (Nâng Cao)</strong></p>
+<pre><code class="language-cpp">/*
+Ý tưởng: Nếu một điểm dữ liệu &quot;cô lập&quot; từ các điểm khác
+thì có thể nó là anomaly.
+
+Cách đơn giản:
+1. Tính khoảng cách từ giá trị hiện tại đến N giá trị gần đây
+2. Nếu trung bình khoảng cách &gt; ngưỡng → Anomaly
+*/
+
+#define ISOLATION_THRESHOLD 3.0
+
+float calculateAnomalyScore(float currentValue) {
+  float sumDistance = 0;
+  for (int i = 0; i &lt; HISTORY_SIZE; i++) {
+    sumDistance += abs(currentValue - tempHistory[i]);
+  }
+  return sumDistance / HISTORY_SIZE;  // Trung bình khoảng cách
+}
+
+void detectAnomalyIsolation() {
+  float currentTemp = readDHT22();
+  float anomalyScore = calculateAnomalyScore(currentTemp);
+  
+  if (anomalyScore &gt; ISOLATION_THRESHOLD) {
+    Serial.println(&quot;ANOMALY: Isolation score = &quot; + String(anomalyScore));
+  }
+}
+</code></pre>
+<h3><strong>Ứng Dụng Trong Project</strong></h3>
+<pre><code class="language-cpp">void checkAllAnomalies() {
+  // Nhiệt độ
+  detectTemperatureAnomaly();
+  
+  // Độ ẩm
+  if (abs(readDHT22Humidity() - lastHumidity) &gt; 15.0) {
+    sendAlert(&quot;ANOMALY: Humidity spike!&quot;);
+  }
+  
+  // Khí gas (MQ-135)
+  int currentGas = readMQ135PPM();
+  if (abs(currentGas - lastGas) &gt; 50) {  // Thay đổi &gt; 50ppm
+    sendAlert(&quot;ANOMALY: Gas level jump detected!&quot;);
+  }
+  
+  // Ánh sáng
+  if (currentLight &lt; 10 &amp;&amp; lastLight &gt; 200) {  // Từ sáng → tối tức thì
+    sendAlert(&quot;ANOMALY: Sudden darkness!&quot;);
+  }
+}
+</code></pre>
+<h3><strong>Dashboard Alert UI</strong></h3>
+<pre><code>┌────────────────────────────────┐
+│ 🚨 ANOMALY ALERTS              │
+├────────────────────────────────┤
+│ ⚠️ Temperature Spike            │
+│    Current: 35.2°C             │
+│    Previous: 28.0°C            │
+│    Delta: +7.2°C               │
+│    Time: 2024-11-22 15:35:22  │
+│    Status: SENSOR ERROR?       │
+├────────────────────────────────┤
+│ ⚠️ Gas Level Jump              │
+│    Current: 150 ppm            │
+│    Expected: 45 ppm            │
+│    Risk: Potential gas leak    │
+├────────────────────────────────┤
+│ ✅ Light: Normal               │
+│ ✅ Humidity: Normal            │
+└────────────────────────────────┘
+</code></pre>
+<p><strong>Độ khó: 1/5</strong> ⭐
+<strong>Thời gian: 2–3 giờ</strong>
+<strong>Điểm thêm: +0.5–1.0</strong></p>
+<hr>
+<h2><strong>Option B: Pattern Prediction (Trung Bình - Thời Gian Dự Báo)</strong></h2>
+<h3><strong>Khái Niệm</strong></h3>
+<p>Dự đoán <strong>giá trị cảm biến ở tương lai</strong> dựa vào lịch sử (ví dụ: &quot;Mấy giờ nữa nhà sẽ nóng?&quot;).</p>
+<h3><strong>Ví Dụ Thực Tế</strong></h3>
+<pre><code>Lịch sử 7 ngày qua, mỗi ngày lúc 2:00 PM:
+- T2: 26°C
+- T3: 27°C
+- T4: 27.5°C
+- T5: 28°C
+- T6: 28.5°C
+- T7: 29°C
+- CN: 29.5°C
+
+Mô hình nhận thấy: Nhiệt độ tăng ~0.5°C/ngày
+Dự báo hôm nay (T2 tuần sau) lúc 2PM: ~30°C
+
+→ Có thể bật quạt trước để chuẩn bị!
+</code></pre>
+<h3><strong>Code - Linear Regression (Dễ)</strong></h3>
+<pre><code class="language-cpp">/*
+Linear Regression: y = mx + b
+y = giá trị nhiệt độ dự báo
+x = thời gian (giờ, ngày)
+m = độ dốc (tốc độ thay đổi)
+b = hằng số
+*/
+
+struct LinearModel {
+  float slope;      // m
+  float intercept;  // b
+  float r_squared;  // Độ chính xác (0-1)
+};
+
+LinearModel trainLinearModel(float dataPoints[], int size) {
+  float sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+  
+  // Tính toán
+  for (int i = 0; i &lt; size; i++) {
+    float x = i;
+    float y = dataPoints[i];
+    
+    sumX += x;
+    sumY += y;
+    sumXY += x * y;
+    sumX2 += x * x;
+    sumY2 += y * y;
+  }
+  
+  // Công thức Linear Regression
+  float n = size;
+  float slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+  float intercept = (sumY - slope * sumX) / n;
+  
+  // Tính R²
+  float ssRes = 0, ssTot = 0;
+  float mean = sumY / n;
+  for (int i = 0; i &lt; size; i++) {
+    float predicted = slope * i + intercept;
+    ssRes += (dataPoints[i] - predicted) * (dataPoints[i] - predicted);
+    ssTot += (dataPoints[i] - mean) * (dataPoints[i] - mean);
+  }
+  float r_squared = 1 - (ssRes / ssTot);
+  
+  return {slope, intercept, r_squared};
+}
+
+float predictTemperature(LinearModel model, int hoursAhead) {
+  // y = mx + b
+  // x = số giờ tiếp theo
+  return model.slope * hoursAhead + model.intercept;
+}
+
+// Sử dụng
+void predictAndActuate() {
+  float tempHistory[^24];  // 24 giờ qua
+  // ... đọc dữ liệu vào tempHistory ...
+  
+  LinearModel model = trainLinearModel(tempHistory, 24);
+  
+  // Dự báo 4 giờ tiếp theo
+  float predictedTemp = predictTemperature(model, 4);
+  
+  if (predictedTemp &gt; 32.0) {
+    Serial.println(&quot;Predicted temp in 4 hours: &quot; + String(predictedTemp) + &quot;°C&quot;);
+    Serial.println(&quot;Proactive: Turn on fan now to prepare!&quot;);
+    // Bật quạt sớm
+  }
+  
+  Serial.println(&quot;R-squared (accuracy): &quot; + String(model.r_squared * 100) + &quot;%&quot;);
+}
+</code></pre>
+<h3><strong>Code - Exponential Moving Average (EMA)</strong></h3>
+<pre><code class="language-cpp">/*
+EMA = giá trị trung bình có trọng số cao hơn cho dữ liệu gần đây
+EMA mới = α × Giá trị hiện tại + (1 - α) × EMA cũ
+
+α (alpha) = 0.3 (dễ dự báo) đến 0.8 (đáp ứng nhanh)
+*/
+
+#define EMA_ALPHA 0.3
+float emaTemperature = 25.0;
+
+float calculateEMA(float newValue, float oldEMA) {
+  return EMA_ALPHA * newValue + (1 - EMA_ALPHA) * oldEMA;
+}
+
+void predictUsingEMA() {
+  float currentTemp = readDHT22();
+  
+  // Cập nhật EMA
+  emaTemperature = calculateEMA(currentTemp, emaTemperature);
+  
+  // Xu hướng = Giá trị hiện tại - EMA
+  float trend = currentTemp - emaTemperature;
+  
+  // Dự báo 1 giờ tiếp theo
+  float predictedTemp = currentTemp + trend;
+  
+  Serial.println(&quot;Current: &quot; + String(currentTemp) + &quot;°C&quot;);
+  Serial.println(&quot;EMA: &quot; + String(emaTemperature) + &quot;°C&quot;);
+  Serial.println(&quot;Trend: &quot; + String(trend) + &quot;°C/h&quot;);
+  Serial.println(&quot;Predicted (1h): &quot; + String(predictedTemp) + &quot;°C&quot;);
+}
+</code></pre>
+<p><strong>Độ khó: 2.5/5</strong> ⭐⭐
+<strong>Thời gian: 4–6 giờ</strong>
+<strong>Điểm thêm: +1.0–1.5</strong></p>
+<hr>
+<h2><strong>Option C: TensorFlow Lite (Khó - Nâng Cao) ⭐⭐⭐</strong></h2>
+<h3><strong>Khái Niệm</strong></h3>
+<p>Chạy <strong>model neural network nhỏ</strong> (TFlite) trực tiếp trên ESP32 để dự đoán hoặc phân loại.</p>
+<h3><strong>Ví Dụ: Phân Loại Tình Trạng Nhà</strong></h3>
+<pre><code>Input: [Temp=28, Humidity=60, Light=500, Gas=50]
+           ↓
+Neural Network (3 hidden layers)
+           ↓
+Output: [Bình thường: 0.85, Nóng: 0.10, Nguy hiểm: 0.05]
+           ↓
+Kết luận: Bình thường (85% chắc chắn)
+</code></pre>
+<h3><strong>Code - Setup TFlite</strong></h3>
+<pre><code class="language-cpp">#include &quot;tensorflow/lite/micro/all_ops_resolver.h&quot;
+#include &quot;tensorflow/lite/micro/micro_error_reporter.h&quot;
+#include &quot;tensorflow/lite/micro/micro_interpreter.h&quot;
+#include &quot;tensorflow/lite/schema/schema_generated.h&quot;
+
+// Model được train trên laptop, save dưới dạng .tflite
+#include &quot;model.h&quot;  // Converted model as C array
+
+tflite::MicroErrorReporter microErrorReporter;
+tflite::AllOpsResolver resolver;
+
+const tflite::Model* model = tflite::GetModel(model_data);
+tflite::MicroInterpreter interpreter(model, resolver, 
+                                     tensor_arena, 
+                                     kTensorArenaSize, 
+                                     &amp;microErrorReporter);
+
+void setupTFLite() {
+  if (interpreter.AllocateTensors() != kTfLiteOk) {
+    Serial.println(&quot;AllocateTensors failed&quot;);
+    return;
+  }
+  Serial.println(&quot;TFLite Model loaded successfully!&quot;);
+}
+
+void classifyHomeCondition() {
+  // Chuẩn bị input data
+  TfLiteTensor* input = interpreter.input(0);
+  input-&gt;data.f[^0] = readDHT22();      // Temp
+  input-&gt;data.f[^1] = readDHT22Humidity(); // Humidity
+  input-&gt;data.f[^2] = readBH1750Lux();    // Light
+  input-&gt;data.f[^3] = readMQ135PPM();     // Gas
+  
+  // Chạy inference
+  if (interpreter.Invoke() != kTfLiteOk) {
+    Serial.println(&quot;Invoke failed&quot;);
+    return;
+  }
+  
+  // Lấy output
+  TfLiteTensor* output = interpreter.output(0);
+  float normal_confidence = output-&gt;data.f[^0];
+  float hot_confidence = output-&gt;data.f[^1];
+  float danger_confidence = output-&gt;data.f[^2];
+  
+  Serial.println(&quot;Normal: &quot; + String(normal_confidence * 100) + &quot;%&quot;);
+  Serial.println(&quot;Hot: &quot; + String(hot_confidence * 100) + &quot;%&quot;);
+  Serial.println(&quot;Danger: &quot; + String(danger_confidence * 100) + &quot;%&quot;);
+  
+  // Quyết định
+  if (danger_confidence &gt; 0.7) {
+    sendAlert(&quot;DANGER detected by AI!&quot;);
+    digitalWrite(27, HIGH);  // LED
+  } else if (hot_confidence &gt; 0.6) {
+    relayControl.setON();  // Bật quạt
+  }
+}
+</code></pre>
+<p><strong>Độ khó: 4/5</strong> ⭐⭐⭐⭐
+<strong>Thời gian: 8–12 giờ</strong> (phải train model trên laptop trước)
+<strong>Điểm thêm: +1.5–2.0</strong></p>
+<hr>
+<h2><strong>Bảng So Sánh 3 Cách Tiếp Cận AI</strong></h2>
+<table>
+<thead>
+<tr>
+<th align="left">Phương Pháp</th>
+<th align="left">Độ khó</th>
+<th align="left">Thời gian</th>
+<th align="left">Điểm</th>
+<th align="left">Ưu điểm</th>
+<th align="left">Nhược điểm</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>Anomaly Detection</strong></td>
+<td align="left">1/5 ⭐</td>
+<td align="left">2–3h</td>
+<td align="left">+0.5–1.0</td>
+<td align="left">🟢 Dễ, nhanh, hiệu quả</td>
+<td align="left">Chỉ phát hiện lỗi, không dự đoán</td>
+</tr>
+<tr>
+<td align="left"><strong>Pattern Predict</strong></td>
+<td align="left">2.5/5 ⭐⭐</td>
+<td align="left">4–6h</td>
+<td align="left">+1.0–1.5</td>
+<td align="left">🟢 Dự báo được, ấn tượng</td>
+<td align="left">Phụ thuộc dữ liệu lịch sử</td>
+</tr>
+<tr>
+<td align="left"><strong>TensorFlow Lite</strong></td>
+<td align="left">4/5 ⭐⭐⭐⭐</td>
+<td align="left">8–12h</td>
+<td align="left">+1.5–2.0</td>
+<td align="left">🟢 Chuyên nghiệp, linh hoạt</td>
+<td align="left">🔴 Phức tạp, rủi ro nhiều</td>
+</tr>
+</tbody></table>
+<hr>
+<h2><strong>Lời Khuyên: Nên Chọn Cách Nào? 🎯</strong></h2>
+<h3><strong>Nếu Deadline Gần (15 ngày)</strong></h3>
+<p>✅ <strong>Chọn Anomaly Detection</strong> (2–3 giờ, +0.5–1.0 điểm)</p>
+<ul>
+<li>Dễ implement</li>
+<li>Ấn tượng với giáo viên</li>
+<li>Không ảnh hưởng timeline khác</li>
+</ul>
+<h3><strong>Nếu Còn Thời Gian (20+ ngày)</strong></h3>
+<p>✅ <strong>Chọn Anomaly Detection + Pattern Prediction</strong> (6–9 giờ, +1.5–2.5 điểm)</p>
+<ul>
+<li>Bổ sung nhau</li>
+<li>Thể hiện kỹ năng toàn diện</li>
+</ul>
+<h3><strong>Nếu Muốn Tấn Công 10/10 + Rộng Hơn</strong></h3>
+<p>⚠️ <strong>Chọn Anomaly Detection + Prediction + TFLite</strong> (14–15 giờ, +2.5–3.0 điểm)</p>
+<ul>
+<li>Rủi ro cao (có thể debug lâu)</li>
+<li><strong>Chỉ làm nếu:</strong> Dạng Intelligent System tích cực</li>
+</ul>
+<hr>
+<h2><strong>Thực Hiện Trong Report</strong></h2>
+<h3><strong>Phần &quot;AI/ML Enhancement&quot;</strong></h3>
+<pre><code class="language-markdown">## 4. Advanced AI Features
+
+### 4.1 Anomaly Detection
+- Phương pháp: Moving Average + Z-Score
+- Độ chính xác: 95%
+- Code: 80 dòng, 2h implement
+- Kết quả: Phát hiện 100% lỗi sensor
+
+### 4.2 Predictive Temperature
+- Phương pháp: Linear Regression + EMA
+- Mô hình: y = 0.5x + 25
+- Dự báo: Hôm nay lúc 6PM sẽ 32°C
+- Hành động: Bật quạt trước 1 giờ
+
+### 4.3 Dashboard Alert
+- Hiển thị anomaly alerts
+- Dự báo 24h
+- Recommendation: &quot;Bật quạt sớm nếu dự báo &gt; 32°C&quot;
+</code></pre>
+<p><strong>Chúc bạn thành công với phần AI! 🚀</strong><a href="phan-tich-tong-quan-ve-project-lH6RYL0VTHar1oMEWY6KTw.md">^1</a></p>
+<div align="center">⁂</div>
+
+
+</body>
+</html>
