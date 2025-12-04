@@ -1,0 +1,171 @@
+#include "wifi_manager.h"
+#include "system_state.h"
+#include "config.h"
+#include "logger.h"
+#include "storage_handler.h"
+#include <WiFi.h>
+#include <WebServer.h>
+#include "constants.h"
+
+WebServer configServer(80);
+bool configPortalActive = false;
+
+void initWiFi() {
+  Serial.println("[WiFi] Initializing WiFi...");
+  
+  WiFi.mode(WIFI_STA);
+  WiFi.setHostname(DEVICE_ID);
+  
+  addLog(LOG_LEVEL_INFO, "WiFi initialized");
+}
+
+bool connectWiFi() {
+  Serial.printf("[WiFi] Connecting to %s...\n", gConfig.wifi_ssid.c_str());
+  
+  WiFi.begin(gConfig.wifi_ssid.c_str(), gConfig.wifi_pass.c_str());
+  
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+    delay(500);
+    Serial.print(".");
+    attempts++;
+  }
+  
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\n[WiFi] Connected!");
+    Serial.printf("[WiFi] IP Address: %s\n", WiFi.localIP().toString().c_str());
+    Serial.printf("[WiFi] Signal: %d dBm\n", WiFi.RSSI());
+    
+    gState.wifiConnected = true;
+    addLog(LOG_LEVEL_INFO, String("WiFi connected: ") + WiFi.localIP().toString());
+    
+    return true;
+  } else {
+    Serial.println("\n[WiFi] Connection failed!");
+    gState.wifiConnected = false;
+    addLog(LOG_LEVEL_ERROR, "WiFi connection failed");
+    
+    return false;
+  }
+}
+
+void reconnectWiFi() {
+  if (WiFi.status() == WL_CONNECTED) return;
+  
+  Serial.println("[WiFi] Reconnecting...");
+  addLog(LOG_LEVEL_WARNING, "WiFi reconnecting");
+  
+  WiFi.disconnect();
+  delay(1000);
+  connectWiFi();
+}
+
+void checkWiFiConnection() {
+  if (WiFi.status() != WL_CONNECTED) {
+    gState.wifiConnected = false;
+    Serial.println("[WiFi] Connection lost!");
+    addLog(LOG_LEVEL_ERROR, "WiFi connection lost");
+    reconnectWiFi();
+  } else {
+    gState.wifiConnected = true;
+  }
+}
+
+void startConfigPortal() {
+  Serial.println("[Config Portal] Starting AP mode...");
+  
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(DEFAULT_AP_SSID, DEFAULT_AP_PASS);
+  
+  Serial.printf("[Config Portal] AP SSID: %s\n", DEFAULT_AP_SSID);
+  Serial.printf("[Config Portal] AP Password: %s\n", DEFAULT_AP_PASS);
+  Serial.printf("[Config Portal] AP IP: %s\n", WiFi.softAPIP().toString().c_str());
+  Serial.println("[Config Portal] Connect to AP and go to http://192.168.4.1");
+  
+  configPortalActive = true;
+  addLog(LOG_LEVEL_INFO, "Config portal started");
+  
+  // Setup web routes
+  configServer.on("/", HTTP_GET, []() {
+    String html = "<!DOCTYPE html><html><head>";
+    html += "<meta charset='UTF-8'>";
+    html += "<meta name='viewport' content='width=device-width, initial-scale=1.0'>";
+    html += "<title>ESP32 IoT Configuration</title>";
+    html += "<style>";
+    html += "body { font-family: Arial; margin: 20px; background: #f0f0f0; }";
+    html += ".container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; }";
+    html += "h1 { color: #333; }";
+    html += "label { display: block; margin-top: 10px; font-weight: bold; }";
+    html += "input { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px; }";
+    html += "button { background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin-top: 20px; }";
+    html += "button:hover { background: #45a049; }";
+    html += "</style></head><body>";
+    html += "<div class='container'>";
+    html += "<h1>🏠 ESP32 IoT Smart Home</h1>";
+    html += "<h2>Configuration Portal</h2>";
+    html += "<form action='/save' method='POST'>";
+    
+    html += "<h3>WiFi Settings</h3>";
+    html += "<label>WiFi SSID:</label><input name='wifi_ssid' required>";
+    html += "<label>WiFi Password:</label><input type='password' name='wifi_pass' required>";
+    
+    html += "<h3>MQTT Settings</h3>";
+    html += "<label>MQTT Server:</label><input name='mqtt_server' value='broker.hivemq.com'>";
+    html += "<label>MQTT Port:</label><input type='number' name='mqtt_port' value='8883'>";
+    html += "<label>MQTT User:</label><input name='mqtt_user'>";
+    html += "<label>MQTT Password:</label><input type='password' name='mqtt_pass'>";
+    
+    html += "<h3>Firebase Settings</h3>";
+    html += "<label>Firebase URL:</label><input name='firebase_url' placeholder='https://xxx.firebaseio.com'>";
+    html += "<label>Firebase Auth:</label><input name='firebase_auth' placeholder='Database Secret'>";
+    
+    html += "<h3>Telegram Settings</h3>";
+    html += "<label>Bot Token:</label><input name='telegram_token' placeholder='123456789:ABCdef...'>";
+    html += "<label>Chat ID:</label><input name='telegram_chat' placeholder='your_chat_id'>";
+    
+    html += "<button type='submit'>💾 Save & Reboot</button>";
+    html += "</form>";
+    html += "</div></body></html>";
+    
+    configServer.send(200, "text/html", html);
+  });
+  
+  configServer.on("/save", HTTP_POST, []() {
+    // Get form data
+    gConfig.wifi_ssid = configServer.arg("wifi_ssid");
+    gConfig.wifi_pass = configServer.arg("wifi_pass");
+    gConfig.mqtt_server = configServer.arg("mqtt_server");
+    gConfig.mqtt_port = configServer.arg("mqtt_port").toInt();
+    gConfig.mqtt_user = configServer.arg("mqtt_user");
+    gConfig.mqtt_pass = configServer.arg("mqtt_pass");
+    gConfig.firebase_url = configServer.arg("firebase_url");
+    gConfig.firebase_auth = configServer.arg("firebase_auth");
+    gConfig.telegram_token = configServer.arg("telegram_token");
+    gConfig.telegram_chat = configServer.arg("telegram_chat");
+    
+    // Save to SPIFFS
+    if (saveConfig()) {
+      String html = "<!DOCTYPE html><html><head>";
+      html += "<meta charset='UTF-8'>";
+      html += "<meta http-equiv='refresh' content='5;url=/'>";
+      html += "</head><body style='font-family: Arial; text-align: center; padding: 50px;'>";
+      html += "<h1>✅ Configuration Saved!</h1>";
+      html += "<p>Device will reboot in 5 seconds...</p>";
+      html += "</body></html>";
+      
+      configServer.send(200, "text/html", html);
+      
+      delay(3000);
+      ESP.restart();
+    } else {
+      configServer.send(500, "text/html", "<h1>❌ Failed to save configuration</h1>");
+    }
+  });
+  
+  configServer.begin();
+  Serial.println("[Config Portal] Web server started");
+}
+
+bool isConfigPortalActive() {
+  return configPortalActive;
+}
