@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>He thong Nha thong minh ESP32</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        /* ========== LOGIN SCREEN ========== */
+        #loginScreen {
+            padding: 40px;
+            text-align: center;
+        }
+        
+        #loginScreen.hidden { display: none; }
+        
+        .login-logo {
+            font-size: 64px;
+            margin-bottom: 10px;
+        }
+        
+        .login-title {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        
+        .login-subtitle {
+            color: #999;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .login-form input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+        
+        .login-form input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102,126,234,0.1);
+        }
+        
+        .login-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102,126,234,0.4);
+        }
+        
+        .login-btn:active {
+            transform: translateY(0);
+        }
+        
+        .login-error {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 13px;
+            text-align: left;
+        }
+        
+        .login-error.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        /* ========== DASHBOARD SCREEN ========== */
+        #dashboard {
+            display: none;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+        
+        .header-left .subtitle {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .content { padding: 20px; }
+        
+        /* ========== SENSOR CARDS ========== */
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .sensor-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px solid transparent;
+            border-radius: 15px;
+            padding: 18px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .sensor-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+        
+        .sensor-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .sensor-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        
+        .sensor-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #667eea;
+            line-height: 1;
+        }
+        
+        .sensor-unit {
+            font-size: 13px;
+            color: #999;
+            font-weight: 400;
+        }
+        
+        /* ========== RELAY SECTION ========== */
+        .relay-section {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px solid #dee2e6;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .relay-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        
+        .relay-status {
+            font-size: 32px;
+            font-weight: 700;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 12px 0;
+            transition: all 0.3s;
+        }
+        
+        .relay-on {
+            color: #28a745;
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            box-shadow: 0 4px 15px rgba(40,167,69,0.2);
+        }
+        
+        .relay-off {
+            color: #dc3545;
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            box-shadow: 0 4px 15px rgba(220,53,69,0.2);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+        }
+        
+        .btn-on {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            box-shadow: 0 4px 15px rgba(40,167,69,0.3);
+        }
+        
+        .btn-on:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(40,167,69,0.4);
+        }
+        
+        .btn-off {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+            box-shadow: 0 4px 15px rgba(220,53,69,0.3);
+        }
+        
+        .btn-off:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(220,53,69,0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        /* ========== SYSTEM INFO ========== */
+        .system-info {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-left: 4px solid #667eea;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 13px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .info-row:last-child { border-bottom: none; }
+        
+        .info-label {
+            color: #666;
+            font-weight: 600;
+        }
+        
+        .info-value {
+            color: #333;
+            font-weight: 700;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* ========== CONNECTION STATUS ========== */
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .connection-status.show { display: block; }
+        
+        .status-online {
+            color: #28a745;
+        }
+        
+        .status-offline {
+            color: #dc3545;
+        }
+        
+        /* ========== LOADING SPINNER ========== */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* ========== SETTINGS LINK ========== */
+        .settings-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            padding: 12px;
+            background: #f8f9fa;
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .settings-link:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Trang hien thi trang thai ket noi -->
+    <div id="connectionStatus" class="connection-status">
+        <span id="statusText">● Dang ket noi...</span>
+    </div>
+
+    <!-- Man hinh dang nhap -->
+    <div id="loginScreen">
+        <div class="container">
+            <div class="login-logo">🏠</div>
+            <h1 class="login-title">He thong Nha thong minh ESP32</h1>
+            <p class="login-subtitle">Giam sat va Dieu khien</p>
+            
+            <div id="loginError" class="login-error"></div>
+            
+            <div class="login-form">
+                <input type="text" id="username" placeholder="Ten dang nhap" value="admin" autocomplete="username">
+                <input type="password" id="password" placeholder="Mat khau" autocomplete="current-password">
+                <button class="login-btn" onclick="handleLogin()">
+                    <span id="loginBtnText">Dang nhap</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Man hinh dashboard -->
+    <div id="dashboard">
+        <div class="container">
+            <div class="header">
+                <div class="header-left">
+                    <h1>Bang dieu khien Nha thong minh</h1>
+                    <div class="subtitle">Giam sat thoi gian thuc</div>
+                </div>
+                <button class="logout-btn" onclick="handleLogout()">Dang xuat</button>
+            </div>
+            
+            <div class="content">
+                <!-- Luoi the hien cam bien -->
+                <div class="sensor-grid">
+                    <div class="sensor-card">
+                        <span class="sensor-icon">🌡️</span>
+                        <div class="sensor-label">Nhiet do</div>
+                        <div class="sensor-value">
+                            <span id="temp">--</span>
+                            <span class="sensor-unit">°C</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sensor-card">
+                        <span class="sensor-icon">💧</span>
+                        <div class="sensor-label">Do am</div>
+                        <div class="sensor-value">
+                            <span id="humidity">--</span>
+                            <span class="sensor-unit">%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sensor-card">
+                        <span class="sensor-icon">☁️</span>
+                        <div class="sensor-label">Khi Gas</div>
+                        <div class="sensor-value">
+                            <span id="gas">--</span>
+                            <span class="sensor-unit">ppm</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sensor-card">
+                        <span class="sensor-icon">☀️</span>
+                        <div class="sensor-label">Anh sang</div>
+                        <div class="sensor-value">
+                            <span id="light">--</span>
+                            <span class="sensor-unit">lux</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Dieu khien relay -->
+                <div class="relay-section">
+                    <div class="relay-label">⚡ Dieu khien Relay</div>
+                    <div id="relayStatus" class="relay-status relay-off">OFF</div>
+                    <div class="button-group">
+                        <button class="btn btn-on" onclick="controlRelay('ON')">
+                            🔌 Bat quat
+                        </button>
+                        <button class="btn btn-off" onclick="controlRelay('OFF')">
+                            🔌 Tat quat
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Thong tin he thong -->
+                <div class="system-info">
+                    <div class="info-row">
+                        <span class="info-label">🚶 Chuyen dong</span>
+                        <span id="motion" class="info-value">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">⏱️ Thoi gian hoat dong</span>
+                        <span id="uptime" class="info-value">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">📶 WiFi RSSI</span>
+                        <span id="rssi" class="info-value">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">🌐 Dia chi IP</span>
+                        <span id="ipAddr" class="info-value">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">🔄 Cap nhat cuoi</span>
+                        <span id="lastUpdate" class="info-value">--</span>
+                    </div>
+                </div>
+                
+                <!-- Link cai dat -->
+                <a href="/settings" class="settings-link">⚙️ Cai dat he thong</a>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ========== HANG SO ========== (khong dau)
+        const TOKEN_KEY = 'esp32_auth_token';
+        const USERNAME_KEY = 'esp32_username';
+        const UPDATE_INTERVAL = 2000; // 2 giay
+
+        // ========== TRANG THAI ========== (khong dau)
+        let currentToken = null;
+        let updateTimer = null;
+        let isOnline = true;
+
+        // ========== KHOI TAO KHI TAI TRANG ========== (khong dau)
+        window.addEventListener('load', function() {
+            console.log('[APP] Starting...');
+            
+            // Kiem tra token luu tren localStorage
+            currentToken = localStorage.getItem(TOKEN_KEY);
+            
+            if (currentToken) {
+                console.log('[APP] Found token, validating...');
+                validateAndShowDashboard();
+            } else {
+                console.log('[APP] No token, showing login');
+                showLogin();
+            }
+            
+            // Enter key de dang nhap
+            document.getElementById('password').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') handleLogin();
+            });
+        });
+
+        // ========== KIEM TRA TOKEN ========== (khong dau)
+        function validateAndShowDashboard() {
+            fetch('/api/status', {
+                headers: { 'Authorization': 'Bearer ' + currentToken }
+            })
+            .then(r => {
+                if (r.status === 401) {
+                    console.log('[APP] Token invalid');
+                    localStorage.removeItem(TOKEN_KEY);
+                    showLogin();
+                } else {
+                    console.log('[APP] Token valid');
+                    showDashboard();
+                }
+            })
+            .catch(e => {
+                console.error('[APP] Validation error:', e);
+                showLogin();
+            });
+        }
+
+        // ========== HIEN/AN MAN HINH ========== (khong dau)
+        function showLogin() {
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('connectionStatus').classList.remove('show');
+            
+            if (updateTimer) {
+                clearInterval(updateTimer);
+                updateTimer = null;
+            }
+        }
+        
+        function showDashboard() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('connectionStatus').classList.add('show');
+            
+            // Bat vong lap cap nhat du lieu
+            updateData();
+            updateTimer = setInterval(updateData, UPDATE_INTERVAL);
+        }
+
+        // ========== XU LY DANG NHAP ========== (khong dau)
+        function handleLogin() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+            const btnText = document.getElementById('loginBtnText');
+            
+            if (!username || !password) {
+                showError('⚠️ Vui long nhap day du thong tin');
+                return;
+            }
+            
+            // Hien loading tren nut
+            btnText.innerHTML = '<span class="loading"></span>';
+            errorDiv.classList.remove('show');
+            
+            fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            })
+            .then(r => r.json())
+            .then(data => {
+                btnText.textContent = 'Dang nhap';
+                
+                if (data.success) {
+                    console.log('[LOGIN] Success');
+                    currentToken = data.token;
+                    localStorage.setItem(TOKEN_KEY, currentToken);
+                    localStorage.setItem(USERNAME_KEY, username);
+                    showDashboard();
+                } else {
+                    showError('❌ ' + (data.message || 'Dang nhap that bai'));
+                }
+            })
+            .catch(e => {
+                console.error('[LOGIN] Error:', e);
+                btnText.textContent = 'Dang nhap';
+                showError('❌ Khong the ket noi ESP32');
+            });
+        }
+        
+        // Ham hien loi tren man hinh dang nhap
+        function showError(message) {
+            const errorDiv = document.getElementById('loginError');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 4000);
+        }
+        
+        // ========== DANG XUAT ========== (khong dau)
+        function handleLogout() {
+            if (!confirm('Ban muon dang xuat?')) return;
+            
+            fetch('/api/logout', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + currentToken }
+            })
+            .finally(() => {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USERNAME_KEY);
+                currentToken = null;
+                showLogin();
+                console.log('[LOGOUT] Done');
+            });
+        }
+
+        // ========== CAP NHAT DU LIEU TU API ========== (khong dau)
+        function updateData() {
+            if (!currentToken) return;
+            
+            fetch('/api/status', {
+                headers: { 'Authorization': 'Bearer ' + currentToken }
+            })
+            .then(r => {
+                if (r.status === 401) {
+                    console.log('[UPDATE] Token expired');
+                    handleLogout();
+                    return null;
+                }
+                return r.json();
+            })
+            .then(data => {
+                if (!data) return;
+                
+                // Cap nhat trang thai ket noi
+                setOnlineStatus(true);
+                
+                // Cac gia tri cam bien
+                document.getElementById('temp').textContent = data.temperature.toFixed(1);
+                document.getElementById('humidity').textContent = data.humidity.toFixed(1);
+                document.getElementById('gas').textContent = Math.round(data.gasLevel);
+                document.getElementById('light').textContent = Math.round(data.light);
+                
+                // Chuyen dong
+                const motionEl = document.getElementById('motion');
+                if (data.motion) {
+                    motionEl.innerHTML = '<span class="badge badge-danger">🚨 Phat hien</span>';
+                } else {
+                    motionEl.innerHTML = '<span class="badge badge-success">✅ Khong co</span>';
+                }
+                
+                // Relay
+                const relayEl = document.getElementById('relayStatus');
+                if (data.relay) {
+                    relayEl.textContent = 'ON';
+                    relayEl.className = 'relay-status relay-on';
+                } else {
+                    relayEl.textContent = 'OFF';
+                    relayEl.className = 'relay-status relay-off';
+                }
+                
+                // Thong tin he thong
+                document.getElementById('uptime').textContent = formatUptime(data.uptime);
+                document.getElementById('rssi').textContent = (data.wifi_rssi || '--') + ' dBm';
+                document.getElementById('ipAddr').textContent = data.ip || '--';
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            })
+            .catch(e => {
+                console.error('[UPDATE] Error:', e);
+                setOnlineStatus(false);
+            });
+        }
+
+        // ========== Dieu khien relay ========== (khong dau)
+        function controlRelay(action) {
+            if (!currentToken) return;
+            
+            console.log('[RELAY] Sending:', action);
+            
+            fetch('/api/relay', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + currentToken
+                },
+                body: JSON.stringify({ action })
+            })
+            .then(r => r.json())
+            .then(data => {
+                console.log('[RELAY] Response:', data);
+                if (data.status === 'OK') {
+                    // Cap nhat ngay lap tuc
+                    updateData();
+                }
+            })
+            .catch(e => console.error('[RELAY] Error:', e));
+        }
+
+        // ========== TRANG THAI KET NOI ========== (khong dau)
+        function setOnlineStatus(online) {
+            const statusEl = document.getElementById('statusText');
+            const statusDiv = document.getElementById('connectionStatus');
+            
+            if (online !== isOnline) {
+                isOnline = online;
+                
+                if (online) {
+                    statusEl.innerHTML = '<span class="status-online">● Ket noi</span>';
+                    setTimeout(() => {
+                        statusDiv.classList.remove('show');
+                    }, 2000);
+                } else {
+                    statusEl.innerHTML = '<span class="status-offline">● Mat ket noi</span>';
+                    statusDiv.classList.add('show');
+                }
+            }
+        }
+
+        // ========== HAM HO TRO ========== (khong dau)
+        function formatUptime(seconds) {
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            const secs = Math.floor(seconds % 60);
+            
+            if (days > 0) return `${days}d ${hours}h`;
+            if (hours > 0) return `${hours}h ${mins}m`;
+            if (mins > 0) return `${mins}m ${secs}s`;
+            return `${secs}s`;
+        }
+        
+        console.log('[APP] ✅ Initialized');
+    </script>
+</body>
+</html>

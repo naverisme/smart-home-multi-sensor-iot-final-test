@@ -1,13 +1,13 @@
 #ifndef CONSTANTS_H
 #define CONSTANTS_H
 
-// ========== STATUS CODES ==========
+// ========== MA TRANG THAI ==========
 #define STATUS_OK             0
 #define STATUS_ERROR          -1
 #define STATUS_TIMEOUT        -2
 #define STATUS_NOT_FOUND      -3
 
-// ========== SENSOR VALIDATION RANGES ==========
+// ========== KHOANG GIA TRI HOP LE CAM BIEN ==========
 #define TEMP_MIN              -40.0
 #define TEMP_MAX              80.0
 #define HUMIDITY_MIN          0.0
@@ -17,13 +17,13 @@
 #define LIGHT_MIN             0.0
 #define LIGHT_MAX             65535.0
 
-// ========== RETRY CONFIG ==========
+// ========== CAU HINH THU LAI ==========
 #define SENSOR_READ_RETRIES   3
 #define MQTT_RECONNECT_DELAY  5000
 #define WIFI_RECONNECT_DELAY  5000
 #define MAX_RECONNECT_ATTEMPTS 10
 
-// ========== HTTP PATHS ==========
+// ========== DUONG DAN HTTP ==========
 #define HTTP_PATH_ROOT        "/"
 #define HTTP_PATH_API_LATEST  "/api/latest"
 #define HTTP_PATH_API_LOG     "/api/log"
@@ -33,7 +33,7 @@
 #define HTTP_PATH_SAVE_CONFIG "/save_config"
 #define HTTP_PATH_OTA_UPDATE  "/update"
 
-// ========== LOG LEVELS ==========
+// ========== MUC DO LOG ==========
 #define LOG_LEVEL_INFO        "INFO"
 #define LOG_LEVEL_WARNING     "WARNING"
 #define LOG_LEVEL_ERROR       "ERROR"
