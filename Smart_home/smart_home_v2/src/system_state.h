@@ -3,105 +3,111 @@
 
 #include <Arduino.h>
 
-// ========== CONFIGURATION STRUCT ==========
+// ========== CAU HINH CHUNG ==========
+// AppConfig chua cac thong so cau hinh cho he thong
 struct AppConfig {
   // WiFi
-  String wifi_ssid;
-  String wifi_pass;
+  String wifi_ssid;    // ten Wifi
+  String wifi_pass;    // mat khau Wifi
   
   // MQTT
-  String mqtt_server;
-  int mqtt_port;
-  String mqtt_user;
-  String mqtt_pass;
-  String mqtt_client_id;
+  String mqtt_server;  // dia chi server MQTT
+  int mqtt_port;       // cong MQTT
+  String mqtt_user;    // user MQTT
+  String mqtt_pass;    // pass MQTT
+  String mqtt_client_id; // client id MQTT
   
   // Firebase
-  String firebase_url;
-  String firebase_auth;
+  String firebase_url;  // URL Firebase
+  String firebase_auth; // key/auth Firebase
   
   // Telegram
-  String telegram_token;
-  String telegram_chat;
+  String telegram_token; // token bot Telegram
+  String telegram_chat;  // id chat Telegram
   
   // HTTP Auth
-  String http_user;
-  String http_pass;
+  String http_user; // user cho HTTP auth
+  String http_pass; // pass cho HTTP auth
   
-  // Thresholds (can be updated remotely)
-  float temp_threshold_on;
-  float temp_threshold_off;
-  float humidity_threshold;
-  int gas_threshold;
-  float light_threshold_off;
+  // Ngưỡng (co the duoc cap nhat tu xa)
+  float temp_threshold_on;   // nguong nhiet do bat relay
+  float temp_threshold_off;  // nguong nhiet do tat relay
+  float humidity_threshold;  // nguong do am
+  int gas_threshold;         // nguong gas (ppm)
+  float light_threshold_off; // nguong sang de tat den
 };
 
-// ========== SENSOR READINGS STRUCT ==========
+// ========== DOC CAM BIEN ==========
+// SensorReadings luu cac gia tri cam bien hien tai
 struct SensorReadings {
-  unsigned long timestamp;     // Unix timestamp
-  float temperature;           // °C
-  float humidity;              // %
-  int gasLevel;                // ppm
-  float light;                 // lux
-  bool motion;                 // true/false
-  bool relayState;             // true=ON, false=OFF
+  unsigned long timestamp;     // thoi diem (Unix timestamp)
+  float temperature;           // Nhiet do (C)
+  float humidity;              // Do am (%)
+  int gasLevel;                // Muc gas (ppm)
+  float light;                 // Do sang (lux)
+  bool motion;                 // phat hien chuyen dong
+  bool relayState;             // trang thai relay: true=ON, false=OFF
   
-  // Validity flags
+  // Cac co flag de biet du lieu hop le hay khong
   bool tempValid;
   bool humidityValid;
   bool gasValid;
   bool lightValid;
 };
 
-// ========== SYSTEM LOG ENTRY ==========
+// ========== NHAT KY HE THONG ==========
+// LogEntry luu cac dong log; truoc khi in ra Serial hay gui, hay dung cac chuoi tieng viet khong dau
 struct LogEntry {
-  unsigned long timestamp;
-  String level;     // INFO, WARNING, ERROR, DEBUG
-  String message;
+  unsigned long timestamp; // thoi diem log
+  String level;     // MUC: THONG_TIN, CANH_BAO, LOI, GHI_LOG
+  String message;   // noi dung thong diep (nen la tieng viet khong dau neu in ra Serial)
 };
 
-// ========== GLOBAL STATE STRUCT ==========
+// ========== TRANG THAI TOAN BO HE THONG ==========
+// SystemState gom tat ca trang thai va thong ke cua he thong
 struct SystemState {
-  // Current readings
+  // Doc hien tai
   SensorReadings current;
   
-  // Cached last valid readings (for sensor error recovery)
+  // Luu tru gia tri hop le cuoi cung de khoi phuc khi cam bien loi
   float lastValidTemp;
   float lastValidHumidity;
   
-  // Relay state tracking
+  // Theo doi relay
   bool relayOn;
-  unsigned long relayOnTime;     // millis() when turned ON
+  unsigned long relayOnTime;     // value tu millis() khi bat
   
-  // Telegram alert tracking
+  // Theo doi thong bao Telegram
   unsigned long lastTelegramTime;
   bool gasAlertSent;
   bool tempAlertSent;
   
-  // WiFi/MQTT status
+  // Trang thai ket noi
   bool wifiConnected;
   bool mqttConnected;
   bool firebaseReady;
   
-  // System uptime
+  // Thoi gian khoi dong
   unsigned long bootTime;
   
-  // Circular log buffer
-  LogEntry logs[50];  // MAX_LOG_ENTRIES from config.h
+  // Vong bo nho cho log
+  LogEntry logs[50];  // so luong log toi da
   int logIndex;
   
-  // Statistics
+  // Thong ke
   unsigned long totalSensorReads;
   unsigned long totalMQTTPublishes;
   unsigned long totalFirebaseWrites;
   unsigned long sensorErrors;
 };
 
-// ========== GLOBAL VARIABLES ==========
+// ========== BIEN TOAN CUC ==========
+// Khai bao bien toan cuc de su dung o cac file .cpp
 extern AppConfig gConfig;
 extern SystemState gState;
 
-// ========== INITIALIZATION ==========
+// ========== KHOI TAO ==========
+// Ham khoi tao trang thai he thong (thuc hien o file .cpp)
 void initSystemState();
 
-#endif // SYSTEM_STATE_H
+#endif 

@@ -8,16 +8,19 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 
-// *** NO FIREBASE LIBRARY - USE REST API INSTEAD ***
+// Cac thu vien va tieu de can thiet cho xu ly Firebase
 
+// Bien theo doi trang thai khoi tao Firebase
 bool firebaseInitialized = false;
 
+// Ham khoi tao Firebase su dung REST API
 void initFirebase() {
-  Serial.println("[Firebase] Initializing Firebase REST API...");
+  Serial.println("[Firebase] Khoi tao Firebase REST API...");
   
+  // Kiem tra URL Firebase trong cau hinh
   if (gConfig.firebase_url.length() < 10) {
-    Serial.println("[Firebase] URL not configured, skipping");
-    addLog(LOG_LEVEL_WARNING, "Firebase URL not configured");
+    Serial.println("[Firebase] URL chua cau hinh, bo qua");
+    addLog(LOG_LEVEL_WARNING, "URL Firebase chua cau hinh");
     firebaseInitialized = false;
     gState.firebaseReady = false;
     return;
@@ -28,29 +31,31 @@ void initFirebase() {
   firebaseInitialized = true;
   gState.firebaseReady = true;
   
-  addLog(LOG_LEVEL_INFO, "Firebase REST API initialized");
+  addLog(LOG_LEVEL_INFO, "Firebase REST API da duoc khoi tao");
 }
 
+// Ham ghi du lieu cam bien len Firebase
 bool writeToFirebase() {
+  // Kiem tra tinh san sang cua Firebase va WiFi
   if (!firebaseInitialized) return false;
   if (!gState.wifiConnected) return false;
   
   HTTPClient http;
   
-  // Build URL: https://yourproject.firebaseio.com/readings/timestamp.json
+  // Xay dung URL REST theo cau truc readings/timestamp.json
   String url = gConfig.firebase_url;
   if (!url.endsWith("/")) url += "/";
   url += "readings/";
   url += String(gState.current.timestamp);
   url += ".json";
   
-  // Add auth token if configured
+  // Them thong tin xac thuc neu co
   if (gConfig.firebase_auth.length() > 0) {
     url += "?auth=";
     url += gConfig.firebase_auth;
   }
   
-  // Create JSON payload
+  // Tao payload JSON tu trang thai hien tai
   StaticJsonDocument<256> doc;
   doc["timestamp"] = gState.current.timestamp;
   doc["temperature"] = gState.current.temperature;
@@ -64,7 +69,7 @@ bool writeToFirebase() {
   String payload;
   serializeJson(doc, payload);
   
-  // Send HTTP PUT request
+  // Thuc hien yeu cau HTTP PUT len Firebase
   http.begin(url);
   http.addHeader("Content-Type", "application/json");
   http.setTimeout(5000);
@@ -73,17 +78,18 @@ bool writeToFirebase() {
   
   bool success = false;
   
+  // Xu ly phan hoi tu Firebase
   if (httpCode == HTTP_CODE_OK || httpCode == 200) {
     gState.totalFirebaseWrites++;
-    Serial.printf("[Firebase] ✅ Data written (code: %d)\n", httpCode);
+    Serial.printf("[Firebase] ✅ Da ghi du lieu (code: %d)\n", httpCode);
     gState.firebaseReady = true;
     success = true;
   } else {
-    Serial.printf("[Firebase] ❌ Write failed: %d - %s\n", httpCode, http.errorToString(httpCode).c_str());
-    addLog(LOG_LEVEL_ERROR, String("Firebase write failed: ") + String(httpCode));
+    Serial.printf("[Firebase] ❌ Ghi that bai: %d - %s\n", httpCode, http.errorToString(httpCode).c_str());
+    addLog(LOG_LEVEL_ERROR, String("Ghi Firebase that bai: ") + String(httpCode));
     gState.firebaseReady = false;
     
-    // Buffer data for offline sync
+    // Luu du lieu vao bo dem offline khi that bai
     String jsonStr = formatSensorJSON(gState.current);
     bufferOfflineData(jsonStr);
   }
@@ -92,21 +98,25 @@ bool writeToFirebase() {
   return success;
 }
 
+// Ham dong bo du lieu trong bo dem offline len Firebase
 void syncOfflineBuffer() {
+  // Kiem tra dieu kien dong bo
   if (!hasOfflineBuffer()) return;
   if (!gState.wifiConnected) return;
   if (!firebaseInitialized) return;
   
   int bufferSize = getBufferSize();
-  Serial.printf("[Firebase] Syncing offline buffer (%d bytes)...\n", bufferSize);
+  Serial.printf("[Firebase] Dong bo bo dem offline (%d bytes)...\n", bufferSize);
   
+  // Neu bo dem qua lon thi xoa de tranh tran
   if (bufferSize > MAX_BUFFER_SIZE) {
-    Serial.println("[Firebase] ⚠️ Buffer exceeds limit, clearing");
+    Serial.println("[Firebase] Canh bao: Bo dem vuot gioi han, xoa");
     clearOfflineBuffer();
-    addLog(LOG_LEVEL_WARNING, "Buffer exceeded, cleared");
+    addLog(LOG_LEVEL_WARNING, "Bo dem vuot gioi han, da xoa");
     return;
   }
   
+  // Doc du lieu tu bo dem
   String buffer = readOfflineBuffer();
   if (buffer.length() == 0) return;
   
@@ -114,6 +124,7 @@ void syncOfflineBuffer() {
   int syncCount = 0;
   int failCount = 0;
   
+  // Lap qua tung dong JSON duoc luu
   while (startIdx < buffer.length()) {
     int endIdx = buffer.indexOf('\n', startIdx);
     if (endIdx == -1) endIdx = buffer.length();
@@ -130,6 +141,7 @@ void syncOfflineBuffer() {
         
         HTTPClient http;
         
+        // Tao URL cho ban ghi voi timestamp tuong ung
         String url = gConfig.firebase_url;
         if (!url.endsWith("/")) url += "/";
         url += "readings/";
@@ -147,6 +159,7 @@ void syncOfflineBuffer() {
         
         int httpCode = http.PUT(line);
         
+        // Dem so lan dong bo thanh cong hoac that bai
         if (httpCode == HTTP_CODE_OK || httpCode == 200) {
           syncCount++;
         } else {
@@ -161,10 +174,11 @@ void syncOfflineBuffer() {
     startIdx = endIdx + 1;
   }
   
-  Serial.printf("[Firebase] Sync complete: %d success, %d failed\n", syncCount, failCount);
+  Serial.printf("[Firebase] Dong bo xong: %d thanh cong, %d that bai\n", syncCount, failCount);
   
+  // Xoa bo dem khi dong bo thanh cong toan bo
   if (failCount == 0) {
     clearOfflineBuffer();
-    addLog(LOG_LEVEL_INFO, "Buffer synced successfully");
+    addLog(LOG_LEVEL_INFO, "Bo dem da duoc dong bo thanh cong");
   }
 }

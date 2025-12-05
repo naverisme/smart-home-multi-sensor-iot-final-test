@@ -7,91 +7,98 @@
 #include "constants.h"
 #include <vector>
 
+// File: storage_handler.cpp
+// Chuc nang: xu ly luu tru tren SPIFFS, tai/luu cau hinh, ghi/doc log cau hinh va du lieu cam bien
+// Ghi chu: tat ca comment va thong diep Serial da duoc chuyen sang tieng Viet khong dau
+
+// Khoi tao SPIFFS
 void initStorage() {
-  Serial.println("[Storage] Initializing SPIFFS...");
+  Serial.println("[Storage] Khoi tao SPIFFS...");
   
   if (!SPIFFS.begin(true)) {
-    Serial.println("[Storage] ERROR: SPIFFS mount failed!");
+    Serial.println("[Storage] LOI: Mount SPIFFS that bai!");
     addLog(LOG_LEVEL_ERROR, "SPIFFS mount failed");
     return;
   }
   
-  Serial.println("[Storage] SPIFFS mounted successfully");
+  Serial.println("[Storage] SPIFFS da mount thanh cong");
   
   // in ra kich thuoc bo nho
   size_t totalBytes = SPIFFS.totalBytes();
   size_t usedBytes = SPIFFS.usedBytes();
-  Serial.printf("[Storage] Total: %d bytes, Used: %d bytes (%.1f%%)\n", 
+  Serial.printf("[Storage] Tong: %d bytes, Da su dung: %d bytes (%.1f%%)\n", 
                 totalBytes, usedBytes, (float)usedBytes / totalBytes * 100);
   
   addLog(LOG_LEVEL_INFO, "SPIFFS initialized");
 }
 
+// Tai cau hinh tu file config.json tren SPIFFS
 bool loadConfig() {
-  Serial.println("[Config] Loading configuration...");
+  Serial.println("[Config] Dang tai cau hinh...");
   
   if (!SPIFFS.exists("/config.json")) {
-    Serial.println("[Config] config.json not found, using defaults");
+    Serial.println("[Config] config.json khong tim thay, dung mac dinh");
     addLog(LOG_LEVEL_WARNING, "Config file not found, using defaults");
     return false;
   }
   
   File file = SPIFFS.open("/config.json", "r");
   if (!file) {
-    Serial.println("[Config] Failed to open config.json");
+    Serial.println("[Config] Mo config.json that bai");
     addLog(LOG_LEVEL_ERROR, "Failed to open config.json");
     return false;
   }
   
-  // Parse JSON
+  // Phan tich JSON
   DynamicJsonDocument doc(1024);
   DeserializationError error = deserializeJson(doc, file);
   file.close();
   
   if (error) {
-    Serial.printf("[Config] JSON parse error: %s\n", error.c_str());
+    Serial.printf("[Config] Loi phien dich JSON: %s\n", error.c_str());
     addLog(LOG_LEVEL_ERROR, String("JSON parse error: ") + error.c_str());
     return false;
   }
   
-  // Load WiFi config
+  // Tai cau hinh WiFi
   gConfig.wifi_ssid = doc["wifi_ssid"] | DEFAULT_WIFI_SSID;
   gConfig.wifi_pass = doc["wifi_pass"] | DEFAULT_WIFI_PASS;
   
-  // Load MQTT config
+  // Tai cau hinh MQTT
   gConfig.mqtt_server = doc["mqtt_server"] | DEFAULT_MQTT_SERVER;
   gConfig.mqtt_port = doc["mqtt_port"] | DEFAULT_MQTT_PORT;
   gConfig.mqtt_user = doc["mqtt_user"] | DEFAULT_MQTT_USER;
   gConfig.mqtt_pass = doc["mqtt_pass"] | DEFAULT_MQTT_PASS;
   gConfig.mqtt_client_id = doc["mqtt_client_id"] | DEFAULT_MQTT_CLIENT_ID;
   
-  // Load Firebase config
+  // Tai cau hinh Firebase
   gConfig.firebase_url = doc["firebase_url"] | DEFAULT_FIREBASE_URL;
   gConfig.firebase_auth = doc["firebase_auth"] | DEFAULT_FIREBASE_AUTH;
   
-  // Load Telegram config
+  // Tai cau hinh Telegram
   gConfig.telegram_token = doc["telegram_token"] | DEFAULT_TELEGRAM_TOKEN;
   gConfig.telegram_chat = doc["telegram_chat"] | DEFAULT_TELEGRAM_CHAT;
   
-  // Load HTTP auth
+  // Tai cau hinh HTTP auth
   gConfig.http_user = doc["http_user"] | DEFAULT_HTTP_USER;
   gConfig.http_pass = doc["http_pass"] | DEFAULT_HTTP_PASS;
   
-  // Load thresholds
+  // Tai cac nguong
   gConfig.temp_threshold_on = doc["temp_threshold_on"] | TEMP_THRESHOLD_ON;
   gConfig.temp_threshold_off = doc["temp_threshold_off"] | TEMP_THRESHOLD_OFF;
   gConfig.humidity_threshold = doc["humidity_threshold"] | HUMIDITY_THRESHOLD;
   gConfig.gas_threshold = doc["gas_threshold"] | GAS_THRESHOLD;
   gConfig.light_threshold_off = doc["light_threshold_off"] | LIGHT_THRESHOLD_OFF;
   
-  Serial.println("[Config] Configuration loaded successfully");
+  Serial.println("[Config] Tai cau hinh thanh cong");
   addLog(LOG_LEVEL_INFO, "Configuration loaded from SPIFFS");
   
   return true;
 }
 
+// Luu cau hinh ra SPIFFS
 bool saveConfig() {
-  Serial.println("[Config] Saving configuration...");
+  Serial.println("[Config] Dang luu cau hinh...");
   
   DynamicJsonDocument doc(1024);
   
@@ -125,10 +132,10 @@ bool saveConfig() {
   doc["gas_threshold"] = gConfig.gas_threshold;
   doc["light_threshold_off"] = gConfig.light_threshold_off;
   
-  // Write to file
+  // Ghi vao file
   File file = SPIFFS.open("/config.json", "w");
   if (!file) {
-    Serial.println("[Config] Failed to create config.json");
+    Serial.println("[Config] Tao config.json that bai");
     addLog(LOG_LEVEL_ERROR, "Failed to create config.json");
     return false;
   }
@@ -136,28 +143,30 @@ bool saveConfig() {
   serializeJson(doc, file);
   file.close();
   
-  Serial.println("[Config] Configuration saved successfully");
+  Serial.println("[Config] Luu cau hinh thanh cong");
   addLog(LOG_LEVEL_INFO, "Configuration saved to SPIFFS");
   
   return true;
 }
 
+// In cau hinh len Serial de kiem tra
 void printConfig() {
-  Serial.println("\n========== CONFIGURATION ==========");
+  Serial.println("\n========== CAU HINH ==========");
   Serial.printf("WiFi SSID: %s\n", gConfig.wifi_ssid.c_str());
-  Serial.printf("MQTT Server: %s:%d\n", gConfig.mqtt_server.c_str(), gConfig.mqtt_port);
+  Serial.printf("May chu MQTT: %s:%d\n", gConfig.mqtt_server.c_str(), gConfig.mqtt_port);
   Serial.printf("Firebase URL: %s\n", gConfig.firebase_url.c_str());
   Serial.printf("Telegram Chat: %s\n", gConfig.telegram_chat.c_str());
-  Serial.printf("Temp ON: %.1f°C, OFF: %.1f°C\n", 
+  Serial.printf("Nhiet do ON: %.1fC, OFF: %.1fC\n", 
                 gConfig.temp_threshold_on, gConfig.temp_threshold_off);
-  Serial.printf("Gas Threshold: %d ppm\n", gConfig.gas_threshold);
+  Serial.printf("Nguong gas: %d ppm\n", gConfig.gas_threshold);
   Serial.println("===================================\n");
 }
 
+// Them mot dong log cam bien vao sensor.log
 void appendSensorLog(const String& jsonData) {
   File file = SPIFFS.open("/sensor.log", FILE_APPEND);
   if (!file) {
-    Serial.println("[Storage] Failed to open sensor.log");
+    Serial.println("[Storage] Mo sensor.log that bai");
     return;
   }
   
@@ -165,6 +174,7 @@ void appendSensorLog(const String& jsonData) {
   file.close();
 }
 
+// Doc cac dong log cuoi cung tu sensor.log
 String readLastLogs(int count) {
   if (!SPIFFS.exists("/sensor.log")) {
     return "[]";
@@ -175,7 +185,7 @@ String readLastLogs(int count) {
     return "[]";
   }
   
-  // Read all lines
+  // Doc tung dong
   std::vector<String> lines;
   while (file.available()) {
     String line = file.readStringUntil('\n');
@@ -185,7 +195,7 @@ String readLastLogs(int count) {
   }
   file.close();
   
-  // Get last N lines
+  // Lay count dong cuoi
   int start = max(0, (int)lines.size() - count);
   
   String result = "[";
@@ -198,10 +208,11 @@ String readLastLogs(int count) {
   return result;
 }
 
+// Luu tam du lieu offline vao file buffer
 void bufferOfflineData(const String& jsonData) {
   File file = SPIFFS.open(BUFFER_FILE_PATH, FILE_APPEND);
   if (!file) {
-    Serial.println("[Buffer] Failed to open buffer file");
+    Serial.println("[Buffer] Mo file buffer that bai");
     addLog(LOG_LEVEL_ERROR, "Failed to open buffer file");
     return;
   }
@@ -209,13 +220,15 @@ void bufferOfflineData(const String& jsonData) {
   file.println(jsonData);
   file.close();
   
-  Serial.println("[Buffer] Data buffered to SPIFFS");
+  Serial.println("[Buffer] Du lieu luu tam tren SPIFFS");
 }
 
+// Kiem tra co buffer offline hay khong
 bool hasOfflineBuffer() {
   return SPIFFS.exists(BUFFER_FILE_PATH);
 }
 
+// Doc noi dung buffer offline
 String readOfflineBuffer() {
   if (!hasOfflineBuffer()) {
     return "";
@@ -232,14 +245,16 @@ String readOfflineBuffer() {
   return content;
 }
 
+// Xoa buffer offline
 void clearOfflineBuffer() {
   if (hasOfflineBuffer()) {
     SPIFFS.remove(BUFFER_FILE_PATH);
-    Serial.println("[Buffer] Offline buffer cleared");
+    Serial.println("[Buffer] Da xoa buffer offline");
     addLog(LOG_LEVEL_INFO, "Offline buffer cleared");
   }
 }
 
+// Tra ve kich thuoc file buffer (byte)
 int getBufferSize() {
   if (!hasOfflineBuffer()) {
     return 0;

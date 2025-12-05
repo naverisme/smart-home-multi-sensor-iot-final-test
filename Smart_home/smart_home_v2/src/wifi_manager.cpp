@@ -7,11 +7,14 @@
 #include <WebServer.h>
 #include "constants.h"
 
+// Bien server cho config portal (AP)
 WebServer configServer(80);
+// Trang thai cua config portal (dang hoat dong hay khong)
 bool configPortalActive = false;
 
+// Ham khoi tao WiFi (che do STA, hostname)
 void initWiFi() {
-  Serial.println("[WiFi] Initializing WiFi...");
+  Serial.println("[WiFi] Dang khoi tao WiFi...");
   
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(DEVICE_ID);
@@ -19,8 +22,9 @@ void initWiFi() {
   addLog(LOG_LEVEL_INFO, "WiFi initialized");
 }
 
+// Ham ket noi WiFi voi thong tin tu cau hinh (gConfig)
 bool connectWiFi() {
-  Serial.printf("[WiFi] Connecting to %s...\n", gConfig.wifi_ssid.c_str());
+  Serial.printf("[WiFi] Dang ket noi toi %s...\n", gConfig.wifi_ssid.c_str());
   
   WiFi.begin(gConfig.wifi_ssid.c_str(), gConfig.wifi_pass.c_str());
   
@@ -32,16 +36,16 @@ bool connectWiFi() {
   }
   
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("\n[WiFi] Connected!");
-    Serial.printf("[WiFi] IP Address: %s\n", WiFi.localIP().toString().c_str());
-    Serial.printf("[WiFi] Signal: %d dBm\n", WiFi.RSSI());
+    Serial.println("\n[WiFi] Da ket noi!");
+    Serial.printf("[WiFi] Dia chi IP: %s\n", WiFi.localIP().toString().c_str());
+    Serial.printf("[WiFi] Cuong do tin hieu: %d dBm\n", WiFi.RSSI());
     
     gState.wifiConnected = true;
     addLog(LOG_LEVEL_INFO, String("WiFi connected: ") + WiFi.localIP().toString());
     
     return true;
   } else {
-    Serial.println("\n[WiFi] Connection failed!");
+    Serial.println("\n[WiFi] Ket noi that bai!");
     gState.wifiConnected = false;
     addLog(LOG_LEVEL_ERROR, "WiFi connection failed");
     
@@ -49,10 +53,11 @@ bool connectWiFi() {
   }
 }
 
+// Ham thu ket noi lai neu mat ket noi
 void reconnectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
   
-  Serial.println("[WiFi] Reconnecting...");
+  Serial.println("[WiFi] Dang ket noi lai...");
   addLog(LOG_LEVEL_WARNING, "WiFi reconnecting");
   
   WiFi.disconnect();
@@ -60,10 +65,11 @@ void reconnectWiFi() {
   connectWiFi();
 }
 
+// Ham kiem tra trang thai ket noi WiFi, goi reconnect neu can
 void checkWiFiConnection() {
   if (WiFi.status() != WL_CONNECTED) {
     gState.wifiConnected = false;
-    Serial.println("[WiFi] Connection lost!");
+    Serial.println("[WiFi] Mat ket noi WiFi!");
     addLog(LOG_LEVEL_ERROR, "WiFi connection lost");
     reconnectWiFi();
   } else {
@@ -71,21 +77,22 @@ void checkWiFiConnection() {
   }
 }
 
+// Ham bat config portal (tao AP va web server de cau hinh)
 void startConfigPortal() {
-  Serial.println("[Config Portal] Starting AP mode...");
+  Serial.println("[Config Portal] Bat che do AP...");
   
   WiFi.mode(WIFI_AP);
   WiFi.softAP(DEFAULT_AP_SSID, DEFAULT_AP_PASS);
   
-  Serial.printf("[Config Portal] AP SSID: %s\n", DEFAULT_AP_SSID);
-  Serial.printf("[Config Portal] AP Password: %s\n", DEFAULT_AP_PASS);
-  Serial.printf("[Config Portal] AP IP: %s\n", WiFi.softAPIP().toString().c_str());
-  Serial.println("[Config Portal] Connect to AP and go to http://192.168.4.1");
+  Serial.printf("[Config Portal] SSID AP: %s\n", DEFAULT_AP_SSID);
+  Serial.printf("[Config Portal] Mat khau AP: %s\n", DEFAULT_AP_PASS);
+  Serial.printf("[Config Portal] IP AP: %s\n", WiFi.softAPIP().toString().c_str());
+  Serial.println("[Config Portal] Ket noi voi AP va truy cap http://192.168.4.1");
   
   configPortalActive = true;
   addLog(LOG_LEVEL_INFO, "Config portal started");
   
-  // Setup web routes
+  // Cau hinh cac route cho web server cau hinh
   configServer.on("/", HTTP_GET, []() {
     String html = "<!DOCTYPE html><html><head>";
     html += "<meta charset='UTF-8'>";
@@ -131,7 +138,7 @@ void startConfigPortal() {
   });
   
   configServer.on("/save", HTTP_POST, []() {
-    // Get form data
+    // Lay du lieu tu form va luu vao gConfig
     gConfig.wifi_ssid = configServer.arg("wifi_ssid");
     gConfig.wifi_pass = configServer.arg("wifi_pass");
     gConfig.mqtt_server = configServer.arg("mqtt_server");
@@ -143,7 +150,7 @@ void startConfigPortal() {
     gConfig.telegram_token = configServer.arg("telegram_token");
     gConfig.telegram_chat = configServer.arg("telegram_chat");
     
-    // Save to SPIFFS
+    // Luu cau hinh vao bo nho (SPIFFS hoac EEPROM)
     if (saveConfig()) {
       String html = "<!DOCTYPE html><html><head>";
       html += "<meta charset='UTF-8'>";
@@ -163,9 +170,17 @@ void startConfigPortal() {
   });
   
   configServer.begin();
-  Serial.println("[Config Portal] Web server started");
+  Serial.println("[Config Portal] Web server da khoi dong");
 }
 
+// Tra ve trang thai config portal
 bool isConfigPortalActive() {
   return configPortalActive;
+}
+
+// Vong lap xu ly request cho config portal
+void handleConfigPortalLoop() {
+  if (configPortalActive) {
+    configServer.handleClient();  // *** PHAI CO DONG NAY ***
+  }
 }

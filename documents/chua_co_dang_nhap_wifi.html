@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Converted from Markdown</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      color: #333;
+    }
+    h1, h2, h3 { color: #333; margin-top: 1.5em; margin-bottom: 0.5em; }
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.2em; }
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+      font-family: 'Courier New', monospace;
+      line-height: 1.4;
+    }
+    blockquote {
+      border-left: 4px solid #ddd;
+      margin: 1em 0;
+      padding-left: 20px;
+      color: #666;
+      font-style: italic;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f5f5f5;
+      font-weight: bold;
+    }
+    ul, ol {
+      margin: 1em 0;
+      padding-left: 2em;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+  </style>
+</head>
+<body>
+<h1><strong>KIẾN TRÚC FILES</strong></h1>
+<pre><code>esp32_iot_project/
+├── platformio.ini                    (Dependencies)
+├── src/
+│   ├── main.cpp                      (Main loop - 100 lines)
+│   ├── config.h                      (All credentials + thresholds)
+│   ├── sensors.h / sensors.cpp       (Read DHT22, MQ135, BH1750, PIR)
+│   ├── mqtt_handler.h / mqtt_handler.cpp       (MQTT pub/sub)
+│   ├── relay_control.h / relay_control.cpp     (GPIO relay + rules)
+│   ├── firebase_handler.h / firebase_handler.cpp (Write historical)
+│   ├── telegram_handler.h / telegram_handler.cpp (Send alerts)
+│   ├── http_server.h / http_server.cpp         (Web server + API)
+│   ├── system_state.h / system_state.cpp       (Global state management)
+│   └── utils.h / utils.cpp           (Helper functions)
+└── data/
+    └── index.html                    (Local web UI)
+</code></pre>
+<hr>
+<h1><strong>PHẦN 1: config.h</strong></h1>
+<pre><code class="language-cpp">#ifndef CONFIG_H
+#define CONFIG_H
+
+// ============ WiFi ============
+#define WIFI_SSID &quot;YOUR_WIFI_SSID&quot;
+#define WIFI_PASSWORD &quot;YOUR_WIFI_PASSWORD&quot;
+
+// ============ Firebase ============
+#define FIREBASE_URL &quot;https://YOUR_PROJECT.firebaseio.com&quot;
+#define FIREBASE_API_KEY &quot;YOUR_API_KEY&quot;
+
+// ============ Telegram ============
+#define TELEGRAM_BOT_TOKEN &quot;YOUR_BOT_TOKEN&quot;
+#define TELEGRAM_CHAT_ID &quot;YOUR_CHAT_ID&quot;
+
+// ============ MQTT ============
+#define MQTT_SERVER &quot;broker.hivemq.com&quot;
+#define MQTT_PORT 1883
+
+// ============ GPIO Pins ============
+#define DHT22_PIN 2
+#define MQ135_PIN 4
+#define RELAY_PIN 5
+#define PIR_PIN 19
+#define BH1750_SDA 21
+#define BH1750_SCL 22
+#define BUZZER_PIN 25
+#define LED_RED_PIN 26
+#define LED_GREEN_PIN 27
+
+// ============ Thresholds ============
+#define TEMP_THRESHOLD_ON 30.0
+#define TEMP_THRESHOLD_OFF 25.0
+#define LIGHT_THRESHOLD 500
+#define GAS_THRESHOLD 100
+#define MOTION_TIMEOUT 60
+#define RELAY_MAX_RUNTIME 30
+#define ALERT_COOLDOWN 300
+
+// ============ Timing (ms) ============
+#define SENSOR_READ_INTERVAL 5000
+#define MQTT_PUBLISH_INTERVAL 5000
+#define FIREBASE_WRITE_INTERVAL 300000
+#define WIFI_CHECK_INTERVAL 30000
+#define ALERT_CHECK_INTERVAL 10000
+
+// ============ HTTP ============
+#define HTTP_PORT 80
+#define DEFAULT_USERNAME &quot;admin&quot;
+#define DEFAULT_PASSWORD &quot;12345678&quot;
+#define SESSION_TIMEOUT 3600
+
+// ============ MQTT Topics ============
+#define MQTT_TOPIC_TEMP &quot;esp32/sensor/temp&quot;
+#define MQTT_TOPIC_HUMIDITY &quot;esp32/sensor/humidity&quot;
+#define MQTT_TOPIC_LIGHT &quot;esp32/sensor/light&quot;
+#define MQTT_TOPIC_GAS &quot;esp32/sensor/gas&quot;
+#define MQTT_TOPIC_MOTION &quot;esp32/sensor/motion&quot;
+#define MQTT_TOPIC_RELAY_STATE &quot;esp32/relay/state&quot;
+#define MQTT_TOPIC_RELAY_CMD &quot;esp32/relay/cmd&quot;
+#define MQTT_TOPIC_ALERT &quot;esp32/alert&quot;
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 2: system_state.h</strong></h1>
+<pre><code class="language-cpp">#ifndef SYSTEM_STATE_H
+#define SYSTEM_STATE_H
+
+#include &lt;Arduino.h&gt;
+
+// ============ Global State Struct ============
+struct SystemState {
+  // Sensor data
+  float temperature = 0.0;
+  float humidity = 0.0;
+  int light = 0;
+  int gas = 0;
+  bool motion = false;
+
+  // Relay state
+  bool relayOn = false;
+  unsigned long relayOnTime = 0;
+
+  // Alerts
+  unsigned long lastGasAlertTime = 0;
+  unsigned long lastTempAlertTime = 0;
+  unsigned long lastAlertTime = 0;
+
+  // Connection status
+  bool wifiConnected = false;
+  bool mqttConnected = false;
+
+  // Session
+  String sessionToken = &quot;&quot;;
+  unsigned long lastSessionTime = 0;
+
+  // Timing
+  unsigned long lastSensorRead = 0;
+  unsigned long lastMqttPublish = 0;
+  unsigned long lastFirebaseWrite = 0;
+  unsigned long lastWifiCheck = 0;
+  unsigned long lastAlertCheck = 0;
+};
+
+extern SystemState gState;
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 3: system_state.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;system_state.h&quot;
+
+SystemState gState;
+</code></pre>
+<hr>
+<h1><strong>PHẦN 4: sensors.h</strong></h1>
+<pre><code class="language-cpp">#ifndef SENSORS_H
+#define SENSORS_H
+
+#include &lt;Arduino.h&gt;
+
+void initSensors();
+void readAllSensors();
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 5: sensors.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;sensors.h&quot;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+#include &lt;DHT.h&gt;
+#include &lt;BH1750.h&gt;
+#include &lt;Wire.h&gt;
+
+DHT dht(DHT22_PIN, DHT22);
+BH1750 lightMeter(0x23);
+
+void initSensors() {
+  Serial.println(&quot;[SENSORS] Initializing...&quot;);
+  
+  // DHT22
+  dht.begin();
+  
+  // BH1750
+  Wire.begin(BH1750_SDA, BH1750_SCL);
+  if (!lightMeter.begin()) {
+    Serial.println(&quot;[SENSORS] ❌ BH1750 init failed&quot;);
+  }
+  
+  // PIR
+  pinMode(PIR_PIN, INPUT);
+  
+  Serial.println(&quot;[SENSORS] ✅ Initialized&quot;);
+}
+
+void readAllSensors() {
+  // DHT22
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  
+  if (!isnan(t) &amp;&amp; !isnan(h)) {
+    gState.temperature = t;
+    gState.humidity = h;
+    Serial.printf(&quot;[DHT22] 🌡️ Temp: %.1f°C, Humidity: %.0f%%\n&quot;, t, h);
+  } else {
+    Serial.println(&quot;[DHT22] ❌ Read failed&quot;);
+  }
+
+  // BH1750
+  gState.light = lightMeter.readLightLevel();
+  Serial.printf(&quot;[BH1750] ☀️ Light: %d lux\n&quot;, gState.light);
+
+  // MQ-135
+  int rawGas = analogRead(MQ135_PIN);
+  gState.gas = map(rawGas, 0, 4095, 0, 500);
+  Serial.printf(&quot;[MQ135] 💨 Gas: %d ppm\n&quot;, gState.gas);
+
+  // PIR
+  gState.motion = digitalRead(PIR_PIN) == HIGH;
+  Serial.printf(&quot;[PIR] 🚨 Motion: %s\n&quot;, gState.motion ? &quot;YES&quot; : &quot;NO&quot;);
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 6: relay_control.h</strong></h1>
+<pre><code class="language-cpp">#ifndef RELAY_CONTROL_H
+#define RELAY_CONTROL_H
+
+#include &lt;Arduino.h&gt;
+
+void initRelayControl();
+void evaluateRelayLogic();
+void setRelay(bool state);
+void checkRelayTimeout();
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 7: relay_control.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;relay_control.h&quot;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+#include &quot;mqtt_handler.h&quot;
+
+void initRelayControl() {
+  Serial.println(&quot;[RELAY] Initializing...&quot;);
+  pinMode(RELAY_PIN, OUTPUT);
+  pinMode(LED_GREEN_PIN, OUTPUT);
+  pinMode(LED_RED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  
+  digitalWrite(RELAY_PIN, LOW);
+  digitalWrite(LED_GREEN_PIN, HIGH);
+  
+  Serial.println(&quot;[RELAY] ✅ Initialized&quot;);
+}
+
+void evaluateRelayLogic() {
+  bool shouldBeOn = gState.relayOn; // Keep current state by default
+
+  // RULE 1: Auto Fan Control
+  // IF (temp ≥ 30°C) AND (light ≤ 500 lux) AND (motion) THEN relay ON
+  if (gState.temperature &gt;= TEMP_THRESHOLD_ON &amp;&amp; 
+      gState.light &lt;= LIGHT_THRESHOLD &amp;&amp; 
+      gState.motion) {
+    shouldBeOn = true;
+    Serial.println(&quot;[LOGIC] 🎯 Rule 1: Fan ON (hot + dark + motion)&quot;);
+  }
+  // ELSE IF (temp ≤ 25°C) AND (no motion) THEN relay OFF
+  else if (gState.temperature &lt;= TEMP_THRESHOLD_OFF &amp;&amp; !gState.motion) {
+    shouldBeOn = false;
+    Serial.println(&quot;[LOGIC] 🎯 Rule 1: Fan OFF (cool + no motion)&quot;);
+  }
+
+  if (shouldBeOn != gState.relayOn) {
+    setRelay(shouldBeOn);
+  }
+
+  // RULE 3: Safety Timeout
+  checkRelayTimeout();
+}
+
+void setRelay(bool state) {
+  digitalWrite(RELAY_PIN, state ? HIGH : LOW);
+  gState.relayOn = state;
+  
+  if (state) {
+    gState.relayOnTime = millis();
+    digitalWrite(LED_GREEN_PIN, HIGH);
+    Serial.println(&quot;[RELAY] 🔌 ON&quot;);
+  } else {
+    digitalWrite(LED_GREEN_PIN, LOW);
+    Serial.println(&quot;[RELAY] 🔌 OFF&quot;);
+  }
+  
+  // Publish to MQTT
+  publishMQTTRelayState();
+}
+
+void checkRelayTimeout() {
+  if (gState.relayOn) {
+    unsigned long onTime = (millis() - gState.relayOnTime) / 1000 / 60; // minutes
+    
+    if (onTime &gt; RELAY_MAX_RUNTIME) {
+      Serial.printf(&quot;[SAFETY] ⚠️ Relay timeout! (%lu min &gt; %d min)\n&quot;, onTime, RELAY_MAX_RUNTIME);
+      setRelay(false);
+    }
+  }
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 8: mqtt_handler.h</strong></h1>
+<pre><code class="language-cpp">#ifndef MQTT_HANDLER_H
+#define MQTT_HANDLER_H
+
+#include &lt;Arduino.h&gt;
+
+void initMQTT();
+void connectMQTT();
+void loopMQTT();
+void publishMQTTRelayState();
+void publishMQTTSensors();
+void publishMQTTAlert(const char* alertType);
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 9: mqtt_handler.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;mqtt_handler.h&quot;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+#include &quot;relay_control.h&quot;
+#include &lt;PubSubClient.h&gt;
+#include &lt;WiFi.h&gt;
+
+PubSubClient mqttClient(MQTT_SERVER, MQTT_PORT, wifiClient);
+WiFiClient wifiClient;
+
+void mqttCallback(char* topic, byte* payload, unsigned int length);
+
+void initMQTT() {
+  Serial.println(&quot;[MQTT] Initializing...&quot;);
+  mqttClient.setCallback(mqttCallback);
+  connectMQTT();
+}
+
+void connectMQTT() {
+  if (mqttClient.connected()) return;
+  if (WiFi.status() != WL_CONNECTED) return;
+  
+  Serial.println(&quot;[MQTT] Connecting...&quot;);
+  
+  if (mqttClient.connect(&quot;esp32_iot_device&quot;)) {
+    Serial.println(&quot;[MQTT] ✅ Connected&quot;);
+    gState.mqttConnected = true;
+    
+    // Subscribe to relay commands
+    mqttClient.subscribe(MQTT_TOPIC_RELAY_CMD);
+  } else {
+    Serial.println(&quot;[MQTT] ❌ Failed&quot;);
+    gState.mqttConnected = false;
+  }
+}
+
+void loopMQTT() {
+  if (!mqttClient.connected()) {
+    if (millis() % 10000 == 0) { // Try reconnect every 10s
+      connectMQTT();
+    }
+  } else {
+    mqttClient.loop();
+  }
+}
+
+void publishMQTTSensors() {
+  if (!mqttClient.connected()) return;
+  
+  char buffer[50];
+  
+  snprintf(buffer, sizeof(buffer), &quot;%.1f&quot;, gState.temperature);
+  mqttClient.publish(MQTT_TOPIC_TEMP, buffer);
+  
+  snprintf(buffer, sizeof(buffer), &quot;%.0f&quot;, gState.humidity);
+  mqttClient.publish(MQTT_TOPIC_HUMIDITY, buffer);
+  
+  snprintf(buffer, sizeof(buffer), &quot;%d&quot;, gState.light);
+  mqttClient.publish(MQTT_TOPIC_LIGHT, buffer);
+  
+  snprintf(buffer, sizeof(buffer), &quot;%d&quot;, gState.gas);
+  mqttClient.publish(MQTT_TOPIC_GAS, buffer);
+  
+  mqttClient.publish(MQTT_TOPIC_MOTION, gState.motion ? &quot;1&quot; : &quot;0&quot;);
+  
+  Serial.println(&quot;[MQTT] 📤 Sensors published&quot;);
+}
+
+void publishMQTTRelayState() {
+  if (!mqttClient.connected()) return;
+  
+  mqttClient.publish(MQTT_TOPIC_RELAY_STATE, gState.relayOn ? &quot;ON&quot; : &quot;OFF&quot;);
+  Serial.println(&quot;[MQTT] 📤 Relay state published&quot;);
+}
+
+void publishMQTTAlert(const char* alertType) {
+  if (!mqttClient.connected()) return;
+  
+  mqttClient.publish(MQTT_TOPIC_ALERT, alertType);
+  Serial.printf(&quot;[MQTT] 🚨 Alert published: %s\n&quot;, alertType);
+}
+
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  String topicStr(topic);
+  String payloadStr;
+  
+  for (int i = 0; i &lt; length; i++) {
+    payloadStr += (char)payload[i];
+  }
+  
+  Serial.printf(&quot;[MQTT] 📩 Received: %s = %s\n&quot;, topicStr.c_str(), payloadStr.c_str());
+  
+  if (topicStr == MQTT_TOPIC_RELAY_CMD) {
+    if (payloadStr == &quot;ON&quot;) {
+      setRelay(true);
+    } else if (payloadStr == &quot;OFF&quot;) {
+      setRelay(false);
+    }
+  }
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 10: firebase_handler.h</strong></h1>
+<pre><code class="language-cpp">#ifndef FIREBASE_HANDLER_H
+#define FIREBASE_HANDLER_H
+
+#include &lt;Arduino.h&gt;
+
+void writeToFirebase();
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 11: firebase_handler.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;firebase_handler.h&quot;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+#include &lt;HTTPClient.h&gt;
+#include &lt;ArduinoJson.h&gt;
+#include &lt;WiFi.h&gt;
+
+void writeToFirebase() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println(&quot;[FIREBASE] ❌ WiFi not connected&quot;);
+    return;
+  }
+
+  HTTPClient http;
+  String url = String(FIREBASE_URL) + &quot;/logs/&quot; + String(millis()) + &quot;.json&quot;;
+  
+  StaticJsonDocument&lt;200&gt; doc;
+  doc[&quot;timestamp&quot;] = (unsigned long)(millis() / 1000);
+  doc[&quot;temp&quot;] = gState.temperature;
+  doc[&quot;humidity&quot;] = gState.humidity;
+  doc[&quot;light&quot;] = gState.light;
+  doc[&quot;gas&quot;] = gState.gas;
+  doc[&quot;motion&quot;] = gState.motion ? 1 : 0;
+  doc[&quot;relay&quot;] = gState.relayOn ? &quot;ON&quot; : &quot;OFF&quot;;
+  
+  String jsonString;
+  serializeJson(doc, jsonString);
+  
+  http.begin(url);
+  http.addHeader(&quot;Content-Type&quot;, &quot;application/json&quot;);
+  
+  int httpResponseCode = http.PUT(jsonString);
+  
+  if (httpResponseCode &gt; 0) {
+    Serial.printf(&quot;[FIREBASE] ✅ Written: %d\n&quot;, httpResponseCode);
+  } else {
+    Serial.printf(&quot;[FIREBASE] ❌ Error: %d\n&quot;, httpResponseCode);
+  }
+  
+  http.end();
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 12: telegram_handler.h</strong></h1>
+<pre><code class="language-cpp">#ifndef TELEGRAM_HANDLER_H
+#define TELEGRAM_HANDLER_H
+
+#include &lt;Arduino.h&gt;
+
+void checkAlertsAndSendTelegram();
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 13: telegram_handler.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;telegram_handler.h&quot;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+#include &lt;HTTPClient.h&gt;
+#include &lt;WiFi.h&gt;
+
+void checkAlertsAndSendTelegram() {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  unsigned long now = millis();
+
+  // RULE 2: Gas Alert
+  if (gState.gas &gt; GAS_THRESHOLD) {
+    if ((now - gState.lastGasAlertTime) &gt; (ALERT_COOLDOWN * 1000)) {
+      gState.lastGasAlertTime = now;
+      
+      // Visual + Audio alert
+      digitalWrite(LED_RED_PIN, HIGH);
+      tone(BUZZER_PIN, 1000, 500);
+      
+      // Send Telegram
+      String msg = &quot;🚨 Gas Alert! &quot; + String(gState.gas) + &quot; ppm (threshold: &quot; + String(GAS_THRESHOLD) + &quot;)&quot;;
+      sendTelegramMessage(msg);
+    }
+  } else {
+    digitalWrite(LED_RED_PIN, LOW);
+  }
+
+  // Temperature Alert
+  if (gState.temperature &gt; 45.0) {
+    if ((now - gState.lastTempAlertTime) &gt; (ALERT_COOLDOWN * 1000)) {
+      gState.lastTempAlertTime = now;
+      String msg = &quot;🔥 Temperature Alert! &quot; + String(gState.temperature) + &quot;°C&quot;;
+      sendTelegramMessage(msg);
+    }
+  }
+}
+
+void sendTelegramMessage(String message) {
+  HTTPClient http;
+  String url = &quot;https://api.telegram.org/bot&quot; + String(TELEGRAM_BOT_TOKEN) + &quot;/sendMessage&quot;;
+  
+  String payload = &quot;chat_id=&quot; + String(TELEGRAM_CHAT_ID) + &quot;&amp;text=&quot; + message;
+  
+  http.begin(url);
+  http.addHeader(&quot;Content-Type&quot;, &quot;application/x-www-form-urlencoded&quot;);
+  
+  int httpResponseCode = http.POST(payload);
+  
+  if (httpResponseCode &gt; 0) {
+    Serial.printf(&quot;[TELEGRAM] ✅ Sent: %d\n&quot;, httpResponseCode);
+  } else {
+    Serial.printf(&quot;[TELEGRAM] ❌ Error: %d\n&quot;, httpResponseCode);
+  }
+  
+  http.end();
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 14: http_server.h</strong></h1>
+<pre><code class="language-cpp">#ifndef HTTP_SERVER_H
+#define HTTP_SERVER_H
+
+#include &lt;Arduino.h&gt;
+
+void initHttpServer();
+void loopHttpServer();
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 15: http_server.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;http_server.h&quot;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+#include &quot;relay_control.h&quot;
+#include &lt;WebServer.h&gt;
+#include &lt;ArduinoJson.h&gt;
+
+WebServer server(HTTP_PORT);
+
+// ============ Handler Declarations ============
+void handleRoot();
+void handleLogin();
+void handleStatus();
+void handleRelay();
+void handleLogout();
+void handleNotFound();
+
+// ============ Helper Functions ============
+bool isAuthorized();
+String getHtmlPage();
+
+void initHttpServer() {
+  Serial.println(&quot;[HTTP] Initializing...&quot;);
+  
+  server.on(&quot;/&quot;, HTTP_GET, handleRoot);
+  server.on(&quot;/api/login&quot;, HTTP_POST, handleLogin);
+  server.on(&quot;/api/status&quot;, HTTP_GET, handleStatus);
+  server.on(&quot;/api/relay&quot;, HTTP_POST, handleRelay);
+  server.on(&quot;/api/logout&quot;, HTTP_GET, handleLogout);
+  server.onNotFound(handleNotFound);
+  
+  server.begin();
+  Serial.println(&quot;[HTTP] ✅ Started on port 80&quot;);
+}
+
+void loopHttpServer() {
+  server.handleClient();
+}
+
+// ============ Route Handlers ============
+
+void handleRoot() {
+  Serial.println(&quot;[HTTP] GET /&quot;);
+  server.send(200, &quot;text/html&quot;, getHtmlPage());
+}
+
+void handleLogin() {
+  Serial.println(&quot;[HTTP] POST /api/login&quot;);
+  
+  if (server.arg(&quot;plain&quot;).length() == 0) {
+    server.send(400, &quot;text/plain&quot;, &quot;Empty body&quot;);
+    return;
+  }
+
+  StaticJsonDocument&lt;200&gt; doc;
+  DeserializationError error = deserializeJson(doc, server.arg(&quot;plain&quot;));
+  
+  if (error) {
+    server.send(400, &quot;text/plain&quot;, &quot;Invalid JSON&quot;);
+    return;
+  }
+
+  const char* username = doc[&quot;username&quot;];
+  const char* password = doc[&quot;password&quot;];
+
+  if (strcmp(username, DEFAULT_USERNAME) == 0 &amp;&amp; 
+      strcmp(password, DEFAULT_PASSWORD) == 0) {
+    
+    gState.sessionToken = &quot;token_&quot; + String(millis());
+    gState.lastSessionTime = millis();
+
+    StaticJsonDocument&lt;100&gt; response;
+    response[&quot;token&quot;] = gState.sessionToken;
+    response[&quot;status&quot;] = &quot;success&quot;;
+    
+    String json;
+    serializeJson(response, json);
+    
+    server.send(200, &quot;application/json&quot;, json);
+    Serial.println(&quot;[HTTP] ✅ Login successful&quot;);
+  } else {
+    server.send(401, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;failed\&quot;,\&quot;message\&quot;:\&quot;Invalid credentials\&quot;}&quot;);
+    Serial.println(&quot;[HTTP] ❌ Login failed&quot;);
+  }
+}
+
+void handleStatus() {
+  Serial.println(&quot;[HTTP] GET /api/status&quot;);
+  
+  if (!isAuthorized()) {
+    server.send(401, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;unauthorized\&quot;}&quot;);
+    return;
+  }
+
+  // Evaluate relay logic before responding
+  evaluateRelayLogic();
+
+  StaticJsonDocument&lt;300&gt; doc;
+  doc[&quot;temp&quot;] = gState.temperature;
+  doc[&quot;humidity&quot;] = gState.humidity;
+  doc[&quot;light&quot;] = gState.light;
+  doc[&quot;gas&quot;] = gState.gas;
+  doc[&quot;motion&quot;] = gState.motion ? 1 : 0;
+  doc[&quot;relay&quot;] = gState.relayOn ? &quot;ON&quot; : &quot;OFF&quot;;
+  doc[&quot;wifiConnected&quot;] = gState.wifiConnected ? 1 : 0;
+  doc[&quot;mqttConnected&quot;] = gState.mqttConnected ? 1 : 0;
+  doc[&quot;timestamp&quot;] = (unsigned long)(millis() / 1000);
+
+  String json;
+  serializeJson(doc, json);
+  
+  server.send(200, &quot;application/json&quot;, json);
+  Serial.println(&quot;[HTTP] ✅ Status sent&quot;);
+}
+
+void handleRelay() {
+  Serial.println(&quot;[HTTP] POST /api/relay&quot;);
+  
+  if (!isAuthorized()) {
+    server.send(401, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;unauthorized\&quot;}&quot;);
+    return;
+  }
+
+  if (server.arg(&quot;plain&quot;).length() == 0) {
+    server.send(400, &quot;text/plain&quot;, &quot;Empty body&quot;);
+    return;
+  }
+
+  StaticJsonDocument&lt;100&gt; doc;
+  DeserializationError error = deserializeJson(doc, server.arg(&quot;plain&quot;));
+  
+  if (error) {
+    server.send(400, &quot;text/plain&quot;, &quot;Invalid JSON&quot;);
+    return;
+  }
+
+  const char* command = doc[&quot;command&quot;];
+  
+  if (strcmp(command, &quot;ON&quot;) == 0) {
+    setRelay(true);
+    server.send(200, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;relay\&quot;:\&quot;ON\&quot;}&quot;);
+    Serial.println(&quot;[HTTP] ✅ Relay ON&quot;);
+  } else if (strcmp(command, &quot;OFF&quot;) == 0) {
+    setRelay(false);
+    server.send(200, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;relay\&quot;:\&quot;OFF\&quot;}&quot;);
+    Serial.println(&quot;[HTTP] ✅ Relay OFF&quot;);
+  } else {
+    server.send(400, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;invalid\&quot;,\&quot;message\&quot;:\&quot;Command must be ON or OFF\&quot;}&quot;);
+    Serial.println(&quot;[HTTP] ❌ Invalid command&quot;);
+  }
+}
+
+void handleLogout() {
+  Serial.println(&quot;[HTTP] GET /api/logout&quot;);
+  
+  if (!isAuthorized()) {
+    server.send(401, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;unauthorized\&quot;}&quot;);
+    return;
+  }
+
+  gState.sessionToken = &quot;&quot;;
+  server.send(200, &quot;application/json&quot;, &quot;{\&quot;status\&quot;:\&quot;logged_out\&quot;}&quot;);
+  Serial.println(&quot;[HTTP] ✅ Logged out&quot;);
+}
+
+void handleNotFound() {
+  Serial.printf(&quot;[HTTP] ❌ Not found: %s\n&quot;, server.uri().c_str());
+  server.send(404, &quot;text/plain&quot;, &quot;Not found&quot;);
+}
+
+// ============ Helper Functions ============
+
+bool isAuthorized() {
+  String auth = server.header(&quot;Authorization&quot;);
+  
+  if (gState.sessionToken.length() == 0) {
+    return false;
+  }
+  
+  // Check if token exists in Authorization header
+  if (auth.indexOf(gState.sessionToken) &gt;= 0) {
+    gState.lastSessionTime = millis(); // Update session time
+    return true;
+  }
+  
+  return false;
+}
+
+String getHtmlPage() {
+  return R&quot;(
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;IoT Smart Home&lt;/title&gt;
+  &lt;style&gt;
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: &#39;Segoe UI&#39;, Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container { width: 100%; max-width: 600px; }
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      padding: 30px;
+      margin: 15px 0;
+    }
+    h1 { text-align: center; color: #333; margin-bottom: 30px; font-size: 28px; }
+    h2 { color: #667eea; font-size: 18px; margin: 20px 0 15px 0; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
+    .input-group { margin: 12px 0; }
+    label { display: block; margin-bottom: 5px; font-size: 13px; color: #666; font-weight: 600; }
+    input[type=&quot;text&quot;],
+    input[type=&quot;password&quot;] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+    input[type=&quot;text&quot;]:focus,
+    input[type=&quot;password&quot;]:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4); }
+    .btn-relay-on {
+      background: linear-gradient(135deg, #00b894 0%, #00a86b 100%);
+      color: white;
+    }
+    .btn-relay-on:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(0, 184, 148, 0.4); }
+    .btn-relay-off {
+      background: linear-gradient(135deg, #ff7675 0%, #d63031 100%);
+      color: white;
+    }
+    .btn-relay-off:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(255, 118, 117, 0.4); }
+    .btn-logout {
+      background: #ddd;
+      color: #333;
+    }
+    .btn-logout:hover { background: #ccc; }
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin: 15px 0;
+    }
+    .status-item {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      border-left: 4px solid #667eea;
+    }
+    .status-label { font-size: 12px; color: #666; margin-bottom: 5px; }
+    .status-value { font-size: 20px; font-weight: bold; color: #333; }
+    .status-unit { font-size: 12px; color: #999; }
+    .relay-status {
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: bold;
+      margin: 15px 0;
+      font-size: 18px;
+    }
+    .relay-on { background: #d4edda; color: #155724; border: 2px solid #28a745; }
+    .relay-off { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+    .alert-box {
+      padding: 12px;
+      border-radius: 6px;
+      margin: 15px 0;
+      display: none;
+    }
+    .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .connection-status {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 15px 0;
+      font-size: 12px;
+    }
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      background: #f0f0f0;
+      border-radius: 4px;
+    }
+    .indicator-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .indicator-dot.connected { background: #28a745; }
+    .indicator-dot.disconnected { background: #dc3545; }
+    #loginForm, #mainUI { display: none; }
+    #loginForm.show, #mainUI.show { display: block; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;container&quot;&gt;
+    &lt;!-- Login Form --&gt;
+    &lt;div id=&quot;loginForm&quot; class=&quot;card show&quot;&gt;
+      &lt;h1&gt;🏠 Smart Home Control&lt;/h1&gt;
+      &lt;div class=&quot;input-group&quot;&gt;
+        &lt;label&gt;Username&lt;/label&gt;
+        &lt;input type=&quot;text&quot; id=&quot;username&quot; placeholder=&quot;Enter username&quot; value=&quot;admin&quot;&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;input-group&quot;&gt;
+        &lt;label&gt;Password&lt;/label&gt;
+        &lt;input type=&quot;password&quot; id=&quot;password&quot; placeholder=&quot;Enter password&quot; value=&quot;12345678&quot;&gt;
+      &lt;/div&gt;
+      &lt;button class=&quot;btn-primary&quot; onclick=&quot;login()&quot;&gt;Login&lt;/button&gt;
+      &lt;div id=&quot;loginAlert&quot; class=&quot;alert-box&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- Main UI --&gt;
+    &lt;div id=&quot;mainUI&quot; class=&quot;card&quot;&gt;
+      &lt;h1&gt;🏠 Smart Home Control&lt;/h1&gt;
+      
+      &lt;div class=&quot;connection-status&quot;&gt;
+        &lt;div class=&quot;status-indicator&quot;&gt;
+          &lt;div class=&quot;indicator-dot connected&quot; id=&quot;wifiIndicator&quot;&gt;&lt;/div&gt;
+          WiFi
+        &lt;/div&gt;
+        &lt;div class=&quot;status-indicator&quot;&gt;
+          &lt;div class=&quot;indicator-dot connected&quot; id=&quot;mqttIndicator&quot;&gt;&lt;/div&gt;
+          MQTT
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;h2&gt;📊 Sensor Data&lt;/h2&gt;
+      &lt;div class=&quot;status-grid&quot;&gt;
+        &lt;div class=&quot;status-item&quot;&gt;
+          &lt;div class=&quot;status-label&quot;&gt;🌡️ Temperature&lt;/div&gt;
+          &lt;div class=&quot;status-value&quot;&gt;&lt;span id=&quot;tempValue&quot;&gt;--&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;status-unit&quot;&gt;°C&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;status-item&quot;&gt;
+          &lt;div class=&quot;status-label&quot;&gt;💧 Humidity&lt;/div&gt;
+          &lt;div class=&quot;status-value&quot;&gt;&lt;span id=&quot;humidityValue&quot;&gt;--&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;status-unit&quot;&gt;%&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;status-item&quot;&gt;
+          &lt;div class=&quot;status-label&quot;&gt;☀️ Light&lt;/div&gt;
+          &lt;div class=&quot;status-value&quot;&gt;&lt;span id=&quot;lightValue&quot;&gt;--&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;status-unit&quot;&gt;lux&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;status-item&quot;&gt;
+          &lt;div class=&quot;status-label&quot;&gt;💨 Gas&lt;/div&gt;
+          &lt;div class=&quot;status-value&quot;&gt;&lt;span id=&quot;gasValue&quot;&gt;--&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;status-unit&quot;&gt;ppm&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;h2&gt;🔌 Relay Control&lt;/h2&gt;
+      &lt;div class=&quot;relay-status&quot; id=&quot;relayStatus&quot;&gt;Loading...&lt;/div&gt;
+      &lt;button class=&quot;btn-relay-on&quot; onclick=&quot;toggleRelay(&#39;ON&#39;)&quot;&gt;🟢 Relay ON&lt;/button&gt;
+      &lt;button class=&quot;btn-relay-off&quot; onclick=&quot;toggleRelay(&#39;OFF&#39;)&quot;&gt;🔴 Relay OFF&lt;/button&gt;
+
+      &lt;h2&gt;🚨 Motion &amp; Alerts&lt;/h2&gt;
+      &lt;div class=&quot;status-grid&quot;&gt;
+        &lt;div class=&quot;status-item&quot;&gt;
+          &lt;div class=&quot;status-label&quot;&gt;Motion&lt;/div&gt;
+          &lt;div class=&quot;status-value&quot; id=&quot;motionValue&quot;&gt;--&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;status-item&quot;&gt;
+          &lt;div class=&quot;status-label&quot;&gt;Status&lt;/div&gt;
+          &lt;div class=&quot;status-value&quot; id=&quot;systemStatus&quot;&gt;OK&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;button class=&quot;btn-logout&quot; onclick=&quot;logout()&quot;&gt;Logout&lt;/button&gt;
+      &lt;div id=&quot;mainAlert&quot; class=&quot;alert-box&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;script&gt;
+    const API_URL = &#39;http://&#39; + window.location.host;
+    let token = localStorage.getItem(&#39;iot_token&#39;);
+
+    function showForm(formId) {
+      document.getElementById(&#39;loginForm&#39;).classList.remove(&#39;show&#39;);
+      document.getElementById(&#39;mainUI&#39;).classList.remove(&#39;show&#39;);
+      document.getElementById(formId).classList.add(&#39;show&#39;);
+    }
+
+    function showAlert(message, type = &#39;success&#39;) {
+      const alertBox = document.getElementById(
+        document.getElementById(&#39;mainUI&#39;).classList.contains(&#39;show&#39;) ? &#39;mainAlert&#39; : &#39;loginAlert&#39;
+      );
+      alertBox.textContent = message;
+      alertBox.className = &#39;alert-box show alert-&#39; + type;
+      setTimeout(() =&gt; { alertBox.classList.remove(&#39;show&#39;); }, 3000);
+    }
+
+    if (token) {
+      showForm(&#39;mainUI&#39;);
+      getStatus();
+      setInterval(getStatus, 2000);
+    } else {
+      showForm(&#39;loginForm&#39;);
+    }
+
+    function login() {
+      const username = document.getElementById(&#39;username&#39;).value;
+      const password = document.getElementById(&#39;password&#39;).value;
+
+      fetch(API_URL + &#39;/api/login&#39;, {
+        method: &#39;POST&#39;,
+        headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+        body: JSON.stringify({ username, password })
+      })
+      .then(r =&gt; r.json())
+      .then(data =&gt; {
+        if (data.token) {
+          token = data.token;
+          localStorage.setItem(&#39;iot_token&#39;, token);
+          showForm(&#39;mainUI&#39;);
+          getStatus();
+          setInterval(getStatus, 2000);
+          showAlert(&#39;✅ Login successful&#39;, &#39;success&#39;);
+        } else {
+          showAlert(&#39;❌ Invalid credentials&#39;, &#39;error&#39;);
+        }
+      })
+      .catch(e =&gt; showAlert(&#39;❌ Login error: &#39; + e, &#39;error&#39;));
+    }
+
+    function getStatus() {
+      fetch(API_URL + &#39;/api/status&#39;, {
+        headers: { &#39;Authorization&#39;: &#39;Bearer &#39; + token }
+      })
+      .then(r =&gt; r.json())
+      .then(data =&gt; {
+        document.getElementById(&#39;tempValue&#39;).textContent = data.temp.toFixed(1);
+        document.getElementById(&#39;humidityValue&#39;).textContent = data.humidity.toFixed(0);
+        document.getElementById(&#39;lightValue&#39;).textContent = data.light;
+        document.getElementById(&#39;gasValue&#39;).textContent = data.gas;
+        document.getElementById(&#39;motionValue&#39;).textContent = data.motion ? &#39;🚨 YES&#39; : &#39;✓ NO&#39;;
+        
+        const relayStatus = document.getElementById(&#39;relayStatus&#39;);
+        relayStatus.textContent = &#39;🔌 Relay: &#39; + data.relay;
+        relayStatus.className = &#39;relay-status &#39; + (data.relay === &#39;ON&#39; ? &#39;relay-on&#39; : &#39;relay-off&#39;);
+        
+        document.getElementById(&#39;wifiIndicator&#39;).className = &#39;indicator-dot &#39; + (data.wifiConnected ? &#39;connected&#39; : &#39;disconnected&#39;);
+        document.getElementById(&#39;mqttIndicator&#39;).className = &#39;indicator-dot &#39; + (data.mqttConnected ? &#39;connected&#39; : &#39;disconnected&#39;);
+      })
+      .catch(e =&gt; console.log(&#39;Status error:&#39;, e));
+    }
+
+    function toggleRelay(state) {
+      fetch(API_URL + &#39;/api/relay&#39;, {
+        method: &#39;POST&#39;,
+        headers: {
+          &#39;Content-Type&#39;: &#39;application/json&#39;,
+          &#39;Authorization&#39;: &#39;Bearer &#39; + token
+        },
+        body: JSON.stringify({ command: state })
+      })
+      .then(r =&gt; r.json())
+      .then(data =&gt; {
+        getStatus();
+        showAlert(&#39;✅ Relay turned &#39; + state, &#39;success&#39;);
+      })
+      .catch(e =&gt; showAlert(&#39;❌ Error: &#39; + e, &#39;error&#39;));
+    }
+
+    function logout() {
+      fetch(API_URL + &#39;/api/logout&#39;, {
+        headers: { &#39;Authorization&#39;: &#39;Bearer &#39; + token }
+      })
+      .then(() =&gt; {
+        localStorage.removeItem(&#39;iot_token&#39;);
+        token = null;
+        showForm(&#39;loginForm&#39;);
+        document.getElementById(&#39;username&#39;).value = &#39;&#39;;
+        document.getElementById(&#39;password&#39;).value = &#39;&#39;;
+      });
+    }
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+  )&quot;;
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 16: utils.h</strong></h1>
+<pre><code class="language-cpp">#ifndef UTILS_H
+#define UTILS_H
+
+#include &lt;Arduino.h&gt;
+
+void initLEDs();
+void setLEDStatus(int red, int green);
+void printSystemState();
+
+#endif
+</code></pre>
+<hr>
+<h1><strong>PHẦN 17: utils.cpp</strong></h1>
+<pre><code class="language-cpp">#include &quot;utils.h&quot;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+
+void initLEDs() {
+  pinMode(LED_RED_PIN, OUTPUT);
+  pinMode(LED_GREEN_PIN, OUTPUT);
+  digitalWrite(LED_RED_PIN, LOW);
+  digitalWrite(LED_GREEN_PIN, HIGH);
+}
+
+void setLEDStatus(int red, int green) {
+  digitalWrite(LED_RED_PIN, red);
+  digitalWrite(LED_GREEN_PIN, green);
+}
+
+void printSystemState() {
+  Serial.println(&quot;\n========== System State ==========&quot;);
+  Serial.printf(&quot;Temp: %.1f°C | Humidity: %.0f%% | Light: %d lux | Gas: %d ppm\n&quot;,
+                gState.temperature, gState.humidity, gState.light, gState.gas);
+  Serial.printf(&quot;Motion: %s | Relay: %s\n&quot;,
+                gState.motion ? &quot;YES&quot; : &quot;NO&quot;, gState.relayOn ? &quot;ON&quot; : &quot;OFF&quot;);
+  Serial.printf(&quot;WiFi: %s | MQTT: %s\n&quot;,
+                gState.wifiConnected ? &quot;Connected&quot; : &quot;Disconnected&quot;,
+                gState.mqttConnected ? &quot;Connected&quot; : &quot;Disconnected&quot;);
+  Serial.println(&quot;==================================\n&quot;);
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 18: main.cpp (Main Loop)</strong></h1>
+<pre><code class="language-cpp">#include &lt;Arduino.h&gt;
+#include &quot;config.h&quot;
+#include &quot;system_state.h&quot;
+#include &quot;sensors.h&quot;
+#include &quot;relay_control.h&quot;
+#include &quot;mqtt_handler.h&quot;
+#include &quot;firebase_handler.h&quot;
+#include &quot;telegram_handler.h&quot;
+#include &quot;http_server.h&quot;
+#include &quot;utils.h&quot;
+#include &lt;WiFi.h&gt;
+
+// ============ Forward Declarations ============
+void connectWiFi();
+void setup();
+void loop();
+
+// ============ SETUP ============
+void setup() {
+  Serial.begin(115200);
+  delay(2000);
+  
+  Serial.println(&quot;\n\n╔══════════════════════════════════════╗&quot;);
+  Serial.println(&quot;║  ESP32 IoT Smart Home System         ║&quot;);
+  Serial.println(&quot;║  Version 1.0                         ║&quot;);
+  Serial.println(&quot;╚══════════════════════════════════════╝\n&quot;);
+
+  // Initialize components
+  initLEDs();
+  initSensors();
+  initRelayControl();
+  initHttpServer();
+  initMQTT();
+
+  // Connect to WiFi
+  connectWiFi();
+
+  Serial.println(&quot;\n✅ Setup complete! System ready.\n&quot;);
+  printSystemState();
+}
+
+// ============ MAIN LOOP ============
+void loop() {
+  unsigned long now = millis();
+
+  // ===== HTTP Server (continuous) =====
+  loopHttpServer();
+
+  // ===== MQTT Loop (continuous) =====
+  loopMQTT();
+
+  // ===== WiFi Check (every 30s) =====
+  if (now - gState.lastWifiCheck &gt; WIFI_CHECK_INTERVAL) {
+    gState.lastWifiCheck = now;
+    
+    if (WiFi.status() != WL_CONNECTED) {
+      Serial.println(&quot;[WIFI] ⚠️ Lost connection, reconnecting...&quot;);
+      gState.wifiConnected = false;
+      connectWiFi();
+    } else {
+      gState.wifiConnected = true;
+    }
+  }
+
+  // ===== Sensor Reading (every 5s) =====
+  if (now - gState.lastSensorRead &gt; SENSOR_READ_INTERVAL) {
+    gState.lastSensorRead = now;
+    readAllSensors();
+  }
+
+  // ===== Relay Logic Evaluation =====
+  evaluateRelayLogic();
+
+  // ===== MQTT Publish (every 5s) =====
+  if (now - gState.lastMqttPublish &gt; MQTT_PUBLISH_INTERVAL) {
+    gState.lastMqttPublish = now;
+    if (gState.mqttConnected) {
+      publishMQTTSensors();
+      publishMQTTRelayState();
+    }
+  }
+
+  // ===== Alert Checking (every 10s) =====
+  if (now - gState.lastAlertCheck &gt; ALERT_CHECK_INTERVAL) {
+    gState.lastAlertCheck = now;
+    checkAlertsAndSendTelegram();
+  }
+
+  // ===== Firebase Write (every 5 minutes) =====
+  if (now - gState.lastFirebaseWrite &gt; FIREBASE_WRITE_INTERVAL) {
+    gState.lastFirebaseWrite = now;
+    if (gState.wifiConnected) {
+      writeToFirebase();
+    }
+  }
+
+  delay(10); // Prevent watchdog timeout
+}
+
+// ============ WiFi Connection ============
+void connectWiFi() {
+  Serial.printf(&quot;[WIFI] Connecting to: %s\n&quot;, WIFI_SSID);
+  
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  int attempts = 0;
+  const int maxAttempts = 20;
+
+  while (WiFi.status() != WL_CONNECTED &amp;&amp; attempts &lt; maxAttempts) {
+    delay(500);
+    Serial.print(&quot;.&quot;);
+    attempts++;
+  }
+
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf(&quot;[WIFI] ✅ Connected!\n&quot;);
+    Serial.printf(&quot;[WIFI] IP: %s\n&quot;, WiFi.localIP().toString().c_str());
+    gState.wifiConnected = true;
+    setLEDStatus(0, 1); // Green ON
+  } else {
+    Serial.println(&quot;[WIFI] ❌ Connection failed!&quot;);
+    gState.wifiConnected = false;
+    setLEDStatus(1, 0); // Red ON
+  }
+}
+</code></pre>
+<hr>
+<h1><strong>PHẦN 19: platformio.ini</strong></h1>
+<pre><code class="language-ini">[env:esp32]
+platform = espressif32
+board = esp32doit-devkit-v1
+framework = arduino
+monitor_speed = 115200
+
+lib_deps =
+    knolleary/PubSubClient@^2.8.0
+    adafruit/DHT sensor library@^1.4.4
+    claws/BH1750@^1.0.0
+    bblanchon/ArduinoJson@^6.20.0
+
+upload_speed = 921600
+monitor_filters = esp32_exception_decoder
+</code></pre>
+<hr>
+<h1><strong>PHẦN 20: Cấu trúc thư mục hoàn chỉnh</strong></h1>
+<pre><code>esp32_iot_project/
+├── platformio.ini
+├── src/
+│   ├── main.cpp                      ← Main loop
+│   ├── config.h                      ← All config
+│   ├── system_state.h                ← Global state
+│   ├── system_state.cpp              
+│   ├── sensors.h / sensors.cpp       ← Read sensors
+│   ├── relay_control.h / relay_control.cpp     ← Relay + 3 rules
+│   ├── mqtt_handler.h / mqtt_handler.cpp       ← MQTT pub/sub
+│   ├── firebase_handler.h / firebase_handler.cpp ← Firebase write
+│   ├── telegram_handler.h / telegram_handler.cpp ← Telegram alerts
+│   ├── http_server.h / http_server.cpp         ← Web API
+│   └── utils.h / utils.cpp           ← Helper functions
+└── .gitignore
+</code></pre>
+<hr>
+<h1><strong>PHẦN 21: .gitignore</strong></h1>
+<pre><code>.pio
+.vscode
+.DS_Store
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+</code></pre>
+<hr>
+<h1><strong>STEP-BY-STEP SETUP</strong></h1>
+<h3><strong>1. Tạo project PlatformIO</strong></h3>
+<pre><code class="language-bash"># Tải VS Code + PlatformIO extension
+
+# Hoặc dùng CLI:
+pio project init --board esp32doit-devkit-v1
+</code></pre>
+<h3><strong>2. Copy tất cả files vào <code>src/</code></strong></h3>
+<p>Sau khi tạo project, copy toàn bộ code vào folder <code>src/</code></p>
+<h3><strong>3. Update <code>config.h</code> với thông tin của bạn</strong></h3>
+<pre><code class="language-cpp">#define WIFI_SSID &quot;YOUR_WIFI&quot;
+#define WIFI_PASSWORD &quot;YOUR_PASS&quot;
+#define FIREBASE_URL &quot;https://your-project.firebaseio.com&quot;
+#define FIREBASE_API_KEY &quot;YOUR_KEY&quot;
+#define TELEGRAM_BOT_TOKEN &quot;YOUR_TOKEN&quot;
+#define TELEGRAM_CHAT_ID &quot;YOUR_CHAT_ID&quot;
+</code></pre>
+<h3><strong>4. Upload</strong></h3>
+<pre><code class="language-bash">pio run -t upload
+</code></pre>
+<h3><strong>5. Monitor Serial Output</strong></h3>
+<pre><code class="language-bash">pio device monitor --baud 115200
+</code></pre>
+<hr>
+<h1><strong>LỢI ÍCH MODULAR STRUCTURE</strong></h1>
+<table>
+<thead>
+<tr>
+<th align="left">Aspect</th>
+<th align="left">Benefit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>Mỗi file ~100-200 lines</strong></td>
+<td align="left">Dễ đọc, dễ hiểu</td>
+</tr>
+<tr>
+<td align="left"><strong>Trách nhiệm rõ ràng</strong></td>
+<td align="left"><code>sensors.cpp</code> chỉ lo sensor, <code>mqtt_handler.cpp</code> chỉ lo MQTT</td>
+</tr>
+<tr>
+<td align="left"><strong>Dễ test</strong></td>
+<td align="left">Test từng module độc lập</td>
+</tr>
+<tr>
+<td align="left"><strong>Dễ debug</strong></td>
+<td align="left">Bug ở đâu → biết ngay file nào</td>
+</tr>
+<tr>
+<td align="left"><strong>Dễ reuse</strong></td>
+<td align="left">Copy file sang project khác</td>
+</tr>
+<tr>
+<td align="left"><strong>Dễ maintain</strong></td>
+<td align="left">Năm sau vẫn hiểu code là gì</td>
+</tr>
+</tbody></table>
+<hr>
+<h1><strong>PHẦN 1: REMOTE WEB (GitHub Pages) - SETUP</strong></h1>
+<hr>
+<h2><strong>BẮT ĐẦU: TẠO REPOSITORY</strong></h2>
+<h3><strong>Step 1: Tạo GitHub Account (nếu chưa có)</strong></h3>
+<ul>
+<li>Vào <a href="https://github.com">https://github.com</a></li>
+<li>Sign up hoặc login</li>
+</ul>
+<h3><strong>Step 2: Tạo New Repository</strong></h3>
+<pre><code>Repository name: esp32-iot-web
+Description: Smart Home IoT Web Dashboard
+Visibility: Public
+Add README.md: ✓
+</code></pre>
+<hr>
+<h2><strong>PHẦN 2: FILE STRUCTURE</strong></h2>
+<pre><code>esp32-iot-web/
+├── index.html              (Main UI)
+├── style.css               (Styling)
+├── app.js                  (Main logic)
+├── mqtt.js                 (MQTT library - from CDN)
+├── config.js               (MQTT broker config)
+├── README.md               (Documentation)
+└── .gitignore
+</code></pre>
+<hr>
+<h2><strong>PHẦN 3: config.js</strong></h2>
+<pre><code class="language-javascript">// Configuration for MQTT Broker
+const MQTT_CONFIG = {
+  // HiveMQ Public Broker
+  brokerURL: &#39;wss://broker.hivemq.com:8884/mqtt&#39;,
+  
+  // Client ID (must be unique)
+  clientId: &#39;esp32_web_&#39; + Math.random().toString(36).substr(2, 9),
+  
+  // Connection options
+  connectOptions: {
+    keepaliveInterval: 30,
+    reconnectPeriod: 5000,
+    clean: true,
+    username: &#39;&#39;,
+    password: &#39;&#39;
+  },
+
+  // Topics
+  topics: {
+    temp: &#39;esp32/sensor/temp&#39;,
+    humidity: &#39;esp32/sensor/humidity&#39;,
+    light: &#39;esp32/sensor/light&#39;,
+    gas: &#39;esp32/sensor/gas&#39;,
+    motion: &#39;esp32/sensor/motion&#39;,
+    relayState: &#39;esp32/relay/state&#39;,
+    relayCmd: &#39;esp32/relay/cmd&#39;,
+    alert: &#39;esp32/alert&#39;
+  },
+
+  // Thresholds (for UI alerts)
+  thresholds: {
+    tempWarning: 40,
+    gasWarning: 100,
+    lightLow: 200
+  }
+};
+</code></pre>
+<hr>
+<h2><strong>PHẦN 4: index.html</strong></h2>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;vi&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;🏠 IoT Smart Home Dashboard&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+  &lt;!-- Chart.js for graphs --&gt;
+  &lt;script src=&quot;https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js&quot;&gt;&lt;/script&gt;
+  &lt;!-- MQTT.js --&gt;
+  &lt;script src=&quot;https://unpkg.com/mqtt@5.0.5/dist/mqtt.min.js&quot;&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;container&quot;&gt;
+    &lt;!-- Header --&gt;
+    &lt;header class=&quot;header&quot;&gt;
+      &lt;h1&gt;🏠 Smart Home Dashboard&lt;/h1&gt;
+      &lt;div class=&quot;connection-status&quot;&gt;
+        &lt;span class=&quot;status-indicator&quot;&gt;
+          &lt;span class=&quot;dot&quot; id=&quot;connectionDot&quot;&gt;&lt;/span&gt;
+          &lt;span id=&quot;connectionText&quot;&gt;Connecting...&lt;/span&gt;
+        &lt;/span&gt;
+        &lt;button id=&quot;reconnectBtn&quot; class=&quot;btn-reconnect&quot;&gt;Reconnect&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/header&gt;
+
+    &lt;!-- Main Content --&gt;
+    &lt;main class=&quot;main&quot;&gt;
+      &lt;!-- Real-time Sensors --&gt;
+      &lt;section class=&quot;section&quot;&gt;
+        &lt;h2&gt;📊 Real-time Sensors&lt;/h2&gt;
+        &lt;div class=&quot;sensor-grid&quot;&gt;
+          &lt;!-- Temperature --&gt;
+          &lt;div class=&quot;sensor-card&quot;&gt;
+            &lt;div class=&quot;sensor-icon&quot;&gt;🌡️&lt;/div&gt;
+            &lt;div class=&quot;sensor-name&quot;&gt;Temperature&lt;/div&gt;
+            &lt;div class=&quot;sensor-value&quot; id=&quot;tempValue&quot;&gt;--&lt;/div&gt;
+            &lt;div class=&quot;sensor-unit&quot;&gt;°C&lt;/div&gt;
+            &lt;div class=&quot;sensor-bar&quot;&gt;
+              &lt;div class=&quot;bar-fill&quot; id=&quot;tempBar&quot; style=&quot;width: 50%&quot;&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;sensor-range&quot;&gt;0°C ~ 50°C&lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Humidity --&gt;
+          &lt;div class=&quot;sensor-card&quot;&gt;
+            &lt;div class=&quot;sensor-icon&quot;&gt;💧&lt;/div&gt;
+            &lt;div class=&quot;sensor-name&quot;&gt;Humidity&lt;/div&gt;
+            &lt;div class=&quot;sensor-value&quot; id=&quot;humidityValue&quot;&gt;--&lt;/div&gt;
+            &lt;div class=&quot;sensor-unit&quot;&gt;%&lt;/div&gt;
+            &lt;div class=&quot;sensor-bar&quot;&gt;
+              &lt;div class=&quot;bar-fill&quot; id=&quot;humidityBar&quot; style=&quot;width: 50%&quot;&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;sensor-range&quot;&gt;0% ~ 100%&lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Light --&gt;
+          &lt;div class=&quot;sensor-card&quot;&gt;
+            &lt;div class=&quot;sensor-icon&quot;&gt;☀️&lt;/div&gt;
+            &lt;div class=&quot;sensor-name&quot;&gt;Light&lt;/div&gt;
+            &lt;div class=&quot;sensor-value&quot; id=&quot;lightValue&quot;&gt;--&lt;/div&gt;
+            &lt;div class=&quot;sensor-unit&quot;&gt;lux&lt;/div&gt;
+            &lt;div class=&quot;sensor-bar&quot;&gt;
+              &lt;div class=&quot;bar-fill&quot; id=&quot;lightBar&quot; style=&quot;width: 50%&quot;&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;sensor-range&quot;&gt;0 ~ 65535 lux&lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Gas --&gt;
+          &lt;div class=&quot;sensor-card&quot;&gt;
+            &lt;div class=&quot;sensor-icon&quot;&gt;💨&lt;/div&gt;
+            &lt;div class=&quot;sensor-name&quot;&gt;Gas Quality&lt;/div&gt;
+            &lt;div class=&quot;sensor-value&quot; id=&quot;gasValue&quot;&gt;--&lt;/div&gt;
+            &lt;div class=&quot;sensor-unit&quot;&gt;ppm&lt;/div&gt;
+            &lt;div class=&quot;sensor-bar&quot;&gt;
+              &lt;div class=&quot;bar-fill&quot; id=&quot;gasBar&quot; style=&quot;width: 50%&quot;&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;sensor-range&quot;&gt;0 ~ 500 ppm&lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Motion --&gt;
+          &lt;div class=&quot;sensor-card&quot;&gt;
+            &lt;div class=&quot;sensor-icon&quot;&gt;🚨&lt;/div&gt;
+            &lt;div class=&quot;sensor-name&quot;&gt;Motion&lt;/div&gt;
+            &lt;div class=&quot;sensor-value&quot; id=&quot;motionValue&quot;&gt;--&lt;/div&gt;
+            &lt;div class=&quot;sensor-unit&quot;&gt;&lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Relay Status --&gt;
+          &lt;div class=&quot;sensor-card&quot;&gt;
+            &lt;div class=&quot;sensor-icon&quot;&gt;🔌&lt;/div&gt;
+            &lt;div class=&quot;sensor-name&quot;&gt;Relay&lt;/div&gt;
+            &lt;div class=&quot;sensor-value&quot; id=&quot;relayValue&quot;&gt;--&lt;/div&gt;
+            &lt;div class=&quot;sensor-unit&quot;&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;!-- Relay Control --&gt;
+      &lt;section class=&quot;section&quot;&gt;
+        &lt;h2&gt;🎛️ Control&lt;/h2&gt;
+        &lt;div class=&quot;control-grid&quot;&gt;
+          &lt;button class=&quot;btn btn-relay-on&quot; id=&quot;relayOnBtn&quot; onclick=&quot;setRelay(&#39;ON&#39;)&quot;&gt;
+            🟢 Relay ON
+          &lt;/button&gt;
+          &lt;button class=&quot;btn btn-relay-off&quot; id=&quot;relayOffBtn&quot; onclick=&quot;setRelay(&#39;OFF&#39;)&quot;&gt;
+            🔴 Relay OFF
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;!-- Historical Charts --&gt;
+      &lt;section class=&quot;section&quot;&gt;
+        &lt;h2&gt;📈 Historical Data (24 Hours)&lt;/h2&gt;
+        &lt;div class=&quot;charts-grid&quot;&gt;
+          &lt;div class=&quot;chart-container&quot;&gt;
+            &lt;h3&gt;Temperature Trend&lt;/h3&gt;
+            anvas id=&quot;tempChart&quot;&gt;&lt;/canvas&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;chart-container&quot;&gt;
+            &lt;h3&gt;Humidity Trend&lt;/h3&gt;
+            anvas id=&quot;humidityChart&quot;&gt;&lt;/canvas&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;chart-container&quot;&gt;
+            &lt;h3&gt;Light Level&lt;/h3&gt;
+            anvas id=&quot;lightChart&quot;&gt;&lt;/canvas&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;chart-container&quot;&gt;
+            &lt;h3&gt;Gas Quality&lt;/h3&gt;
+            anvas id=&quot;gasChart&quot;&gt;&lt;/canvas&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;!-- Alerts --&gt;
+      &lt;section class=&quot;section&quot;&gt;
+        &lt;h2&gt;🚨 Alerts &amp; Warnings&lt;/h2&gt;
+        &lt;div id=&quot;alertContainer&quot; class=&quot;alert-container&quot;&gt;
+          &lt;p&gt;No alerts&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;!-- System Info --&gt;
+      &lt;section class=&quot;section&quot;&gt;
+        &lt;h2&gt;ℹ️ System Information&lt;/h2&gt;
+        &lt;div class=&quot;info-grid&quot;&gt;
+          &lt;div class=&quot;info-item&quot;&gt;
+            &lt;span class=&quot;info-label&quot;&gt;Last Update:&lt;/span&gt;
+            &lt;span class=&quot;info-value&quot; id=&quot;lastUpdate&quot;&gt;--&lt;/span&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;info-item&quot;&gt;
+            &lt;span class=&quot;info-label&quot;&gt;Uptime:&lt;/span&gt;
+            &lt;span class=&quot;info-value&quot; id=&quot;uptime&quot;&gt;--&lt;/span&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;info-item&quot;&gt;
+            &lt;span class=&quot;info-label&quot;&gt;Data Points:&lt;/span&gt;
+            &lt;span class=&quot;info-value&quot; id=&quot;dataPoints&quot;&gt;0&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/main&gt;
+
+    &lt;!-- Footer --&gt;
+    &lt;footer class=&quot;footer&quot;&gt;
+      &lt;p&gt;ESP32 IoT Smart Home • Real-time MQTT Dashboard&lt;/p&gt;
+      &lt;p&gt;Broker: HiveMQ Public Broker&lt;/p&gt;
+    &lt;/footer&gt;
+  &lt;/div&gt;
+
+  &lt;!-- Scripts --&gt;
+  &lt;script src=&quot;config.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;app.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<hr>
+<h2><strong>PHẦN 5: style.css</strong></h2>
+<pre><code class="language-css">* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: &#39;Segoe UI&#39;, Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ============ Header ============ */
+.header {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  margin-bottom: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.header h1 {
+  font-size: 28px;
+  color: #333;
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  background: #f0f0f0;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #999;
+  animation: pulse 2s infinite;
+}
+
+.dot.connected {
+  background: #28a745;
+  animation: pulse-green 2s infinite;
+}
+
+.dot.disconnected {
+  background: #dc3545;
+  animation: none;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes pulse-green {
+  0%, 100% { opacity: 1; box-shadow: 0 0 10px rgba(40, 167, 69, 0.5); }
+  50% { opacity: 0.7; }
+}
+
+.btn-reconnect {
+  padding: 8px 15px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.btn-reconnect:hover {
+  background: #764ba2;
+  transform: translateY(-2px);
+}
+
+/* ============ Sections ============ */
+.section {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  margin-bottom: 25px;
+}
+
+.section h2 {
+  font-size: 20px;
+  color: #333;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #667eea;
+}
+
+/* ============ Sensor Grid ============ */
+.sensor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 15px;
+}
+
+.sensor-card {
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  transition: all 0.3s;
+  border: 2px solid transparent;
+}
+
+.sensor-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.sensor-card.warning {
+  background: linear-gradient(135deg, #fff5e1 0%, #ffe0b2 100%);
+  border-color: #ff9800;
+}
+
+.sensor-card.danger {
+  background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+  border-color: #f44336;
+}
+
+.sensor-icon {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.sensor-name {
+  font-size: 12px;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.sensor-value {
+  font-size: 28px;
+  font-weight: bold;
+  color: #333;
+}
+
+.sensor-unit {
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 10px;
+}
+
+.sensor-bar {
+  width: 100%;
+  height: 6px;
+  background: #ddd;
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  width: 50%;
+  transition: width 0.3s;
+}
+
+.sensor-range {
+  font-size: 11px;
+  color: #999;
+  margin-top: 8px;
+}
+
+/* ============ Control Grid ============ */
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+}
+
+.btn {
+  padding: 15px 25px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-transform: uppercase;
+}
+
+.btn-relay-on {
+  background: linear-gradient(135deg, #00b894 0%, #00a86b 100%);
+  color: white;
+}
+
+.btn-relay-on:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 184, 148, 0.4);
+}
+
+.btn-relay-off {
+  background: linear-gradient(135deg, #ff7675 0%, #d63031 100%);
+  color: white;
+}
+
+.btn-relay-off:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(255, 118, 117, 0.4);
+}
+
+/* ============ Charts ============ */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.chart-container {
+  background: #f9f9f9;
+  padding: 20px;
+  border-radius: 8px;
+  border: 1px solid #eee;
+}
+
+.chart-container h3 {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 15px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.chart-container canvas {
+  max-height: 250px;
+}
+
+/* ============ Alerts ============ */
+.alert-container {
+  display: grid;
+  gap: 10px;
+}
+
+.alert-item {
+  padding: 15px;
+  border-radius: 8px;
+  border-left: 4px solid;
+  animation: slideIn 0.3s ease;
+}
+
+.alert-item.success {
+  background: #d4edda;
+  border-color: #28a745;
+  color: #155724;
+}
+
+.alert-item.warning {
+  background: #fff3cd;
+  border-color: #ffc107;
+  color: #856404;
+}
+
+.alert-item.danger {
+  background: #f8d7da;
+  border-color: #f44336;
+  color: #721c24;
+}
+
+.alert-item.info {
+  background: #d1ecf1;
+  border-color: #0c5460;
+  color: #0c5460;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* ============ Info Grid ============ */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 15px;
+  background: #f9f9f9;
+  border-radius: 8px;
+  border-left: 4px solid #667eea;
+}
+
+.info-label {
+  font-weight: 600;
+  color: #666;
+}
+
+.info-value {
+  color: #333;
+  font-weight: 700;
+}
+
+/* ============ Footer ============ */
+.footer {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  color: #666;
+  font-size: 13px;
+  margin-top: 30px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.footer p {
+  margin: 5px 0;
+}
+
+/* ============ Responsive ============ */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .header h1 {
+    font-size: 22px;
+  }
+
+  .section {
+    padding: 15px;
+  }
+
+  .sensor-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .sensor-value {
+    font-size: 24px;
+  }
+}
+</code></pre>
+<hr>
+<h2><strong>PHẦN 6: app.js (Main Logic)</strong></h2>
+<pre><code class="language-javascript">// Global variables
+let client = null;
+let isConnected = false;
+let sensorData = {};
+let chartInstances = {};
+let chartData = {
+  temp: [],
+  humidity: [],
+  light: [],
+  gas: []
+};
+
+// Initialize when page loads
+document.addEventListener(&#39;DOMContentLoaded&#39;, function() {
+  console.log(&#39;[APP] Initializing...&#39;);
+  
+  initCharts();
+  connectMQTT();
+  
+  // Update every second
+  setInterval(updateUI, 1000);
+  
+  // Cleanup on page unload
+  window.addEventListener(&#39;beforeunload&#39;, function() {
+    if (client &amp;&amp; isConnected) {
+      client.end();
+    }
+  });
+});
+
+// ============ MQTT Connection ============
+function connectMQTT() {
+  console.log(&#39;[MQTT] Connecting to:&#39;, MQTT_CONFIG.brokerURL);
+  
+  try {
+    client = mqtt.connect(MQTT_CONFIG.brokerURL, MQTT_CONFIG.connectOptions);
+    
+    client.on(&#39;connect&#39;, onMQTTConnect);
+    client.on(&#39;message&#39;, onMQTTMessage);
+    client.on(&#39;error&#39;, onMQTTError);
+    client.on(&#39;offline&#39;, onMQTTOffline);
+  } catch (error) {
+    console.error(&#39;[MQTT] Connection error:&#39;, error);
+    addAlert(&#39;Failed to initialize MQTT&#39;, &#39;danger&#39;);
+  }
+}
+
+function onMQTTConnect() {
+  console.log(&#39;[MQTT] ✅ Connected&#39;);
+  isConnected = true;
+  setConnectionStatus(true);
+  addAlert(&#39;Connected to MQTT broker&#39;, &#39;success&#39;);
+  
+  // Subscribe to all topics
+  Object.values(MQTT_CONFIG.topics).forEach(topic =&gt; {
+    client.subscribe(topic, {qos: 1});
+    console.log(&#39;[MQTT] Subscribed:&#39;, topic);
+  });
+}
+
+function onMQTTMessage(topic, message) {
+  const payload = message.toString();
+  console.log(`[MQTT] ${topic} = ${payload}`);
+  
+  // Parse topic and update state
+  switch(topic) {
+    case MQTT_CONFIG.topics.temp:
+      sensorData.temp = parseFloat(payload);
+      break;
+    case MQTT_CONFIG.topics.humidity:
+      sensorData.humidity = parseFloat(payload);
+      break;
+    case MQTT_CONFIG.topics.light:
+      sensorData.light = parseInt(payload);
+      break;
+    case MQTT_CONFIG.topics.gas:
+      sensorData.gas = parseInt(payload);
+      break;
+    case MQTT_CONFIG.topics.motion:
+      sensorData.motion = payload === &#39;1&#39; ? true : false;
+      break;
+    case MQTT_CONFIG.topics.relayState:
+      sensorData.relay = payload;
+      break;
+    case MQTT_CONFIG.topics.alert:
+      handleAlert(payload);
+      break;
+  }
+  
+  // Update chart data
+  addChartData();
+  updateUI();
+}
+
+function onMQTTError(error) {
+  console.error(&#39;[MQTT] Error:&#39;, error);
+  setConnectionStatus(false);
+  addAlert(&#39;MQTT Connection Error&#39;, &#39;danger&#39;);
+}
+
+function onMQTTOffline() {
+  console.warn(&#39;[MQTT] Offline&#39;);
+  isConnected = false;
+  setConnectionStatus(false);
+  addAlert(&#39;MQTT connection lost&#39;, &#39;warning&#39;);
+}
+
+// ============ UI Updates ============
+function updateUI() {
+  // Update sensor displays
+  document.getElementById(&#39;tempValue&#39;).textContent = 
+    sensorData.temp !== undefined ? sensorData.temp.toFixed(1) : &#39;--&#39;;
+  
+  document.getElementById(&#39;humidityValue&#39;).textContent = 
+    sensorData.humidity !== undefined ? sensorData.humidity.toFixed(0) : &#39;--&#39;;
+  
+  document.getElementById(&#39;lightValue&#39;).textContent = 
+    sensorData.light !== undefined ? sensorData.light : &#39;--&#39;;
+  
+  document.getElementById(&#39;gasValue&#39;).textContent = 
+    sensorData.gas !== undefined ? sensorData.gas : &#39;--&#39;;
+  
+  document.getElementById(&#39;motionValue&#39;).textContent = 
+    sensorData.motion ? &#39;🚨 Detected&#39; : &#39;✓ None&#39;;
+  
+  document.getElementById(&#39;relayValue&#39;).textContent = 
+    sensorData.relay ? sensorData.relay : &#39;--&#39;;
+  
+  // Update progress bars
+  updateProgressBars();
+  
+  // Update sensor cards (add warning/danger classes)
+  updateSensorCardWarnings();
+  
+  // Update last update time
+  document.getElementById(&#39;lastUpdate&#39;).textContent = new Date().toLocaleTimeString();
+  
+  // Update data points count
+  document.getElementById(&#39;dataPoints&#39;).textContent = chartData.temp.length;
+}
+
+function updateProgressBars() {
+  if (sensorData.temp !== undefined) {
+    const tempPercent = Math.min(100, (sensorData.temp / 50) * 100);
+    document.getElementById(&#39;tempBar&#39;).style.width = tempPercent + &#39;%&#39;;
+  }
+  
+  if (sensorData.humidity !== undefined) {
+    document.getElementById(&#39;humidityBar&#39;).style.width = sensorData.humidity + &#39;%&#39;;
+  }
+  
+  if (sensorData.light !== undefined) {
+    const lightPercent = Math.min(100, (sensorData.light / 65535) * 100);
+    document.getElementById(&#39;lightBar&#39;).style.width = lightPercent + &#39;%&#39;;
+  }
+  
+  if (sensorData.gas !== undefined) {
+    const gasPercent = Math.min(100, (sensorData.gas / 500) * 100);
+    document.getElementById(&#39;gasBar&#39;).style.width = gasPercent + &#39;%&#39;;
+  }
+}
+
+function updateSensorCardWarnings() {
+  // Temperature warning
+  const tempCard = document.querySelector(&#39;.sensor-card:nth-child(1)&#39;);
+  tempCard.classList.remove(&#39;warning&#39;, &#39;danger&#39;);
+  if (sensorData.temp &gt; MQTT_CONFIG.thresholds.tempWarning) {
+    tempCard.classList.add(&#39;danger&#39;);
+  } else if (sensorData.temp &gt; MQTT_CONFIG.thresholds.tempWarning - 5) {
+    tempCard.classList.add(&#39;warning&#39;);
+  }
+  
+  // Gas warning
+  const gasCard = document.querySelector(&#39;.sensor-card:nth-child(4)&#39;);
+  gasCard.classList.remove(&#39;warning&#39;, &#39;danger&#39;);
+  if (sensorData.gas &gt; MQTT_CONFIG.thresholds.gasWarning) {
+    gasCard.classList.add(&#39;danger&#39;);
+  } else if (sensorData.gas &gt; MQTT_CONFIG.thresholds.gasWarning * 0.7) {
+    gasCard.classList.add(&#39;warning&#39;);
+  }
+  
+  // Light warning
+  const lightCard = document.querySelector(&#39;.sensor-card:nth-child(3)&#39;);
+  lightCard.classList.remove(&#39;warning&#39;);
+  if (sensorData.light &lt; MQTT_CONFIG.thresholds.lightLow) {
+    lightCard.classList.add(&#39;warning&#39;);
+  }
+}
+
+function setConnectionStatus(connected) {
+  const dot = document.getElementById(&#39;connectionDot&#39;);
+  const text = document.getElementById(&#39;connectionText&#39;);
+  
+  if (connected) {
+    dot.classList.add(&#39;connected&#39;);
+    dot.classList.remove(&#39;disconnected&#39;);
+    text.textContent = &#39;Connected&#39;;
+  } else {
+    dot.classList.remove(&#39;connected&#39;);
+    dot.classList.add(&#39;disconnected&#39;);
+    text.textContent = &#39;Disconnected&#39;;
+  }
+}
+
+// ============ Control ============
+function setRelay(state) {
+  if (!isConnected) {
+    addAlert(&#39;Not connected to MQTT broker&#39;, &#39;warning&#39;);
+    return;
+  }
+  
+  console.log(`[CONTROL] Setting relay to: ${state}`);
+  client.publish(MQTT_CONFIG.topics.relayCmd, state, {qos: 1});
+  addAlert(`Relay command sent: ${state}`, &#39;info&#39;);
+}
+
+document.getElementById(&#39;reconnectBtn&#39;).addEventListener(&#39;click&#39;, function() {
+  console.log(&#39;[APP] Reconnecting...&#39;);
+  if (client) {
+    client.end();
+  }
+  connectMQTT();
+  addAlert(&#39;Reconnecting...&#39;, &#39;info&#39;);
+});
+
+// ============ Charts ============
+function initCharts() {
+  const chartConfig = {
+    type: &#39;line&#39;,
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          display: false
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true
+        }
+      },
+      animation: {
+        duration: 300
+      }
+    }
+  };
+
+  // Temperature Chart
+  chartInstances.temp = new Chart(document.getElementById(&#39;tempChart&#39;), {
+    ...chartConfig,
+    data: {
+      labels: [],
+      datasets: [{
+        label: &#39;Temperature (°C)&#39;,
+        data: [],
+        borderColor: &#39;#ff6b6b&#39;,
+        backgroundColor: &#39;rgba(255, 107, 107, 0.1)&#39;,
+        borderWidth: 2,
+        fill: true,
+        tension: 0.4
+      }]
+    }
+  });
+
+  // Humidity Chart
+  chartInstances.humidity = new Chart(document.getElementById(&#39;humidityChart&#39;), {
+    ...chartConfig,
+    data: {
+      labels: [],
+      datasets: [{
+        label: &#39;Humidity (%)&#39;,
+        data: [],
+        borderColor: &#39;#4ecdc4&#39;,
+        backgroundColor: &#39;rgba(78, 205, 196, 0.1)&#39;,
+        borderWidth: 2,
+        fill: true,
+        tension: 0.4
+      }]
+    }
+  });
+
+  // Light Chart
+  chartInstances.light = new Chart(document.getElementById(&#39;lightChart&#39;), {
+    ...chartConfig,
+    data: {
+      labels: [],
+      datasets: [{
+        label: &#39;Light (lux)&#39;,
+        data: [],
+        borderColor: &#39;#ffd93d&#39;,
+        backgroundColor: &#39;rgba(255, 217, 61, 0.1)&#39;,
+        borderWidth: 2,
+        fill: true,
+        tension: 0.4
+      }]
+    }
+  });
+
+  // Gas Chart
+  chartInstances.gas = new Chart(document.getElementById(&#39;gasChart&#39;), {
+    ...chartConfig,
+    data: {
+      labels: [],
+      datasets: [{
+        label: &#39;Gas (ppm)&#39;,
+        data: [],
+        borderColor: &#39;#a8dadc&#39;,
+        backgroundColor: &#39;rgba(168, 218, 220, 0.1)&#39;,
+        borderWidth: 2,
+        fill: true,
+        tension: 0.4
+      }]
+    }
+  });
+}
+
+function addChartData() {
+  const now = new Date().toLocaleTimeString();
+  
+  // Keep only last 60 data points (1 minute of 1-second updates)
+  const maxPoints = 60;
+  
+  if (sensorData.temp !== undefined) {
+    chartData.temp.push(sensorData.temp);
+    if (chartData.temp.length &gt; maxPoints) chartData.temp.shift();
+    updateChart(&#39;temp&#39;, chartData.temp);
+  }
+  
+  if (sensorData.humidity !== undefined) {
+    chartData.humidity.push(sensorData.humidity);
+    if (chartData.humidity.length &gt; maxPoints) chartData.humidity.shift();
+    updateChart(&#39;humidity&#39;, chartData.humidity);
+  }
+  
+  if (sensorData.light !== undefined) {
+    chartData.light.push(sensorData.light);
+    if (chartData.light.length &gt; maxPoints) chartData.light.shift();
+    updateChart(&#39;light&#39;, chartData.light);
+  }
+  
+  if (sensorData.gas !== undefined) {
+    chartData.gas.push(sensorData.gas);
+    if (chartData.gas.length &gt; maxPoints) chartData.gas.shift();
+    updateChart(&#39;gas&#39;, chartData.gas);
+  }
+}
+
+function updateChart(chartName, data) {
+  if (chartInstances[chartName]) {
+    const labels = Array.from({length: data.length}, (_, i) =&gt; i);
+    chartInstances[chartName].data.labels = labels;
+    chartInstances[chartName].data.datasets[0].data = data;
+    chartInstances[chartName].update(&#39;none&#39;); // Update without animation
+  }
+}
+
+// ============ Alerts ============
+function handleAlert(alertType) {
+  console.log(&#39;[ALERT] Received:&#39;, alertType);
+  
+  let message = &#39;&#39;;
+  let type = &#39;info&#39;;
+  
+  switch(alertType) {
+    case &#39;GAS_HIGH&#39;:
+      message = &#39;⚠️ Gas level is dangerously high!&#39;;
+      type = &#39;danger&#39;;
+      break;
+    case &#39;TEMP_HIGH&#39;:
+      message = &#39;🔥 Temperature is too high!&#39;;
+      type = &#39;danger&#39;;
+      break;
+    case &#39;OK&#39;:
+      message = &#39;✅ System status: OK&#39;;
+      type = &#39;success&#39;;
+      break;
+    default:
+      message = `Alert: ${alertType}`;
+  }
+  
+  addAlert(message, type);
+}
+
+function addAlert(message, type = &#39;info&#39;) {
+  const container = document.getElementById(&#39;alertContainer&#39;);
+  
+  // Remove &quot;No alerts&quot; message if exists
+  if (container.innerHTML.includes(&#39;No alerts&#39;)) {
+    container.innerHTML = &#39;&#39;;
+  }
+  
+  const alert = document.createElement(&#39;div&#39;);
+  alert.className = `alert-item ${type}`;
+  alert.textContent = message;
+  
+  container.insertBefore(alert, container.firstChild);
+  
+  // Keep only last 10 alerts
+  while (container.children.length &gt; 10) {
+    container.removeChild(container.lastChild);
+  }
+  
+  // Auto-remove after 5 seconds (except danger)
+  if (type !== &#39;danger&#39;) {
+    setTimeout(() =&gt; {
+      alert.style.opacity = &#39;0&#39;;
+      setTimeout(() =&gt; alert.remove(), 300);
+    }, 5000);
+  }
+  
+  console.log(`[ALERT] ${type.toUpperCase()}: ${message}`);
+}
+</code></pre>
+<hr>
+<h2><strong>PHẦN 7: Deploy lên GitHub Pages</strong></h2>
+<h3><strong>Step 1: Git Setup (nếu chưa có)</strong></h3>
+<pre><code class="language-bash"># Install Git: https://git-scm.com
+
+# Configure Git
+git config --global user.name &quot;Your Name&quot;
+git config --global user.email &quot;your.email@example.com&quot;
+</code></pre>
+<h3><strong>Step 2: Clone Repository</strong></h3>
+<pre><code class="language-bash"># Clone repo về máy
+git clone https://github.com/YOUR_USERNAME/esp32-iot-web.git
+cd esp32-iot-web
+</code></pre>
+<h3><strong>Step 3: Copy Files</strong></h3>
+<p>Tạo files sau trong thư mục:</p>
+<pre><code>index.html
+style.css
+app.js
+config.js
+README.md
+.gitignore
+</code></pre>
+<h3><strong>Step 4: Commit &amp; Push</strong></h3>
+<pre><code class="language-bash"># Add all files
+git add .
+
+# Commit
+git commit -m &quot;Initial commit: IoT dashboard&quot;
+
+# Push to GitHub
+git push origin main
+</code></pre>
+<h3><strong>Step 5: Enable GitHub Pages</strong></h3>
+<ol>
+<li>Vào Settings repo</li>
+<li>Tìm &quot;Pages&quot; section</li>
+<li>Select: <code>Deploy from a branch</code></li>
+<li>Branch: <code>main</code>, Folder: <code>/(root)</code></li>
+<li>Save</li>
+</ol>
+<p><strong>Sau 1-2 phút, web sẽ accessible tại:</strong></p>
+<pre><code>https://YOUR_USERNAME.github.io/esp32-iot-web/
+</code></pre>
+<hr>
+<h2><strong>PHẦN 8: Test Connection</strong></h2>
+<h3><strong>Local Test (before pushing)</strong></h3>
+<pre><code class="language-bash"># Start local server
+# Python 3:
+python -m http.server 8000
+
+# Hoặc dùng Live Server extension trong VS Code
+
+# Access: http://localhost:8000
+</code></pre>
+<hr>
+<h2><strong>PHẦN 9: .gitignore</strong></h2>
+<pre><code>node_modules/
+.env
+.DS_Store
+*.log
+.vscode/settings.json
+</code></pre>
+<hr>
+<h2><strong>PHẦN 10: README.md</strong></h2>
+<pre><code class="language-markdown"># ESP32 IoT Smart Home Dashboard
+
+Real-time smart home monitoring and control dashboard using MQTT.
+
+## Features
+- 📊 Real-time sensor data visualization
+- 🔌 Remote relay control
+- 📈 Historical data charts (24-hour)
+- 🚨 Alert system
+- 📱 Responsive design
+- 🌐 Works anywhere with internet
+
+## Technology Stack
+- **Frontend**: HTML5, CSS3, JavaScript
+- **Communication**: MQTT (HiveMQ Public Broker)
+- **Charts**: Chart.js
+- **Hosting**: GitHub Pages
+
+## Quick Start
+
+### Prerequisites
+- ESP32 device with IoT firmware
+- Modern web browser
+- Internet connection
+
+### Usage
+1. Open dashboard: https://YOUR_USERNAME.github.io/esp32-iot-web/
+2. Dashboard auto-connects to MQTT broker
+3. Monitor sensors in real-time
+4. Control relay with buttons
+
+### MQTT Topics
+</code></pre>
+<p>esp32/sensor/temp          Temperature (°C)
+esp32/sensor/humidity      Humidity (%)
+esp32/sensor/light         Light level (lux)
+esp32/sensor/gas           Gas quality (ppm)
+esp32/sensor/motion        Motion detected (1/0)
+esp32/relay/state          Relay status (ON/OFF)
+esp32/relay/cmd            Relay command (ON/OFF) - publish to control
+esp32/alert                Alert messages</p>
+<pre><code>
+### Configuration
+Edit `config.js` to change:
+- MQTT broker URL
+- Topics
+- Thresholds
+- Refresh intervals
+
+### Browser Support
+- Chrome/Chromium (recommended)
+- Firefox
+- Safari
+- Edge
+
+## License
+MIT
+
+## Author
+Your Name (2025)
+</code></pre>
+<hr>
+<p><strong>Bạn đã hoàn thành:</strong></p>
+<ul>
+<li>✅ Remote Web Dashboard (GitHub Pages)</li>
+<li>✅ MQTT Real-time connection</li>
+<li>✅ Sensor display + charts</li>
+<li>✅ Relay control buttons</li>
+<li>✅ Alert system</li>
+<li>✅ Responsive UI</li>
+</ul>
+<p><strong>Tiếp theo: Integration Test tất cả thành phần</strong></p>
+<p><strong>Bạn có vấn đề gì không?</strong></p>
+
+</body>
+</html>

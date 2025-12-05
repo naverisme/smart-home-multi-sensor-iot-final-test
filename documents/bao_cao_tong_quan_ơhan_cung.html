@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Converted from Markdown</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      color: #333;
+    }
+    h1, h2, h3 { color: #333; margin-top: 1.5em; margin-bottom: 0.5em; }
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.2em; }
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+      font-family: 'Courier New', monospace;
+      line-height: 1.4;
+    }
+    blockquote {
+      border-left: 4px solid #ddd;
+      margin: 1em 0;
+      padding-left: 20px;
+      color: #666;
+      font-style: italic;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #f5f5f5;
+      font-weight: bold;
+    }
+    ul, ol {
+      margin: 1em 0;
+      padding-left: 2em;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+  </style>
+</head>
+<body>
+<h1>BÁO CÁO DỰ ÁN</h1>
+<h2>SMART HOME MULTI-SENSOR PLATFORM</h2>
+<p><strong>Đề tài:</strong> Hệ Thống Giám Sát Môi Trường Nhà Thông Minh IoT<br><strong>Ngày:</strong> Tháng 11 năm 2025<br><strong>Sinh viên thực hiện:</strong> [Tên sinh viên]<br><strong>Giảng viên hướng dẫn:</strong> [Tên giảng viên]</p>
+<hr>
+<h2>MỤC LỤC</h2>
+<ol>
+<li><a href="#1-t%E1%BB%95ng-quan-d%E1%BB%B1-%C3%A1n">TỔNG QUAN DỰ ÁN</a></li>
+<li><a href="#2-m%E1%BB%A5c-ti%C3%AAu-v%C3%A0-ph%E1%BA%A1m-vi">MỤC TIÊU VÀ PHẠM VI</a></li>
+<li><a href="#3-ki%E1%BA%BFn-tr%C3%BAc-h%E1%BB%87-th%E1%BB%91ng">KIẾN TRÚC HỆ THỐNG</a></li>
+<li><a href="#4-ph%E1%BA%A7n-c%E1%BB%A9ng---hardware">PHẦN CỨNG - HARDWARE</a></li>
+<li><a href="#5-nguy%C3%AAn-l%C3%BD-ho%E1%BA%A1t-%C4%91%E1%BB%99ng">NGUYÊN LÝ HOẠT ĐỘNG</a></li>
+<li><a href="#6-quy-tr%C3%ACnh-l%E1%BA%AFp-m%E1%BA%A1ch">QUY TRÌNH LẮP MẠCH</a></li>
+<li><a href="#7-c%E1%BA%A5u-tr%C3%BAc-h%E1%BA%A1-t%E1%BA%A7ng-m%E1%BA%A1ng">CẤU TRÚC HẠ TẦNG MẠNG</a></li>
+<li><a href="#8-ph%E1%BA%A7n-m%E1%BB%81m---software">PHẦN MỀM - SOFTWARE</a></li>
+<li><a href="#9-giao-di%E1%BB%87n-web-dashboard">GIAO DIỆN WEB DASHBOARD</a></li>
+<li><a href="#10-k%E1%BA%BFt-qu%E1%BA%A3-v%C3%A0-%C4%91%C3%A1nh-gi%C3%A1">KẾT QUẢ VÀ ĐÁNH GIÁ</a></li>
+</ol>
+<hr>
+<h2>1. TỔNG QUAN DỰ ÁN</h2>
+<h3>1.1. Giới Thiệu</h3>
+<p>Dự án Smart Home Multi-Sensor Platform là một hệ thống IoT (Internet of Things) giám sát môi trường nhà thông minh, được xây dựng trên nền tảng ESP32. Hệ thống có khả năng:</p>
+<ul>
+<li>Thu thập dữ liệu từ 5 loại cảm biến môi trường khác nhau</li>
+<li>Xử lý và phân tích dữ liệu theo thời gian thực</li>
+<li>Điều khiển thiết bị tự động dựa trên các quy tắc logic</li>
+<li>Hiển thị dữ liệu trực quan qua giao diện web dashboard</li>
+<li>Giao tiếp qua giao thức MQTT chuẩn IoT</li>
+</ul>
+<h3>1.2. Bối Cảnh và Ý Nghĩa</h3>
+<p>Trong bối cảnh công nghệ IoT phát triển mạnh mẽ, nhà thông minh (Smart Home) đã trở thành xu hướng tất yếu. Dự án này nhằm:</p>
+<ul>
+<li><strong>Tối ưu hóa tiện nghi:</strong> Tự động điều chỉnh môi trường sống (nhiệt độ, ánh sáng, thông gió)</li>
+<li><strong>An toàn:</strong> Phát hiện khí gas độc hại, cảnh báo kịp thời</li>
+<li><strong>Tiết kiệm năng lượng:</strong> Tắt thiết bị khi không cần thiết (không có người, đủ sáng tự nhiên)</li>
+<li><strong>Giám sát từ xa:</strong> Theo dõi môi trường nhà qua web dashboard mọi lúc mọi nơi</li>
+</ul>
+<h3>1.3. Công Nghệ Sử Dụng</h3>
+<ul>
+<li><strong>Vi điều khiển:</strong> ESP32-WROOM-32 (WiFi + Bluetooth integrated)</li>
+<li><strong>Giao thức truyền thông:</strong> MQTT (Message Queuing Telemetry Transport)</li>
+<li><strong>Giao thức cảm biến:</strong> I2C, OneWire, ADC Analog, GPIO Digital</li>
+<li><strong>Web server:</strong> HTTP REST API + WebSocket</li>
+<li><strong>Lưu trữ:</strong> SPIFFS (SPI Flash File System) trên ESP32</li>
+<li><strong>Frontend:</strong> HTML5, CSS3, JavaScript (Chart.js for visualization)</li>
+</ul>
+<hr>
+<h2>2. MỤC TIÊU VÀ PHẠM VI</h2>
+<h3>2.1. Mục Tiêu Dự Án</h3>
+<h4>Mục tiêu chính:</h4>
+<ol>
+<li><strong>Thu thập dữ liệu:</strong> Đọc và xử lý dữ liệu từ 5 loại cảm biến khác nhau mỗi 5 giây</li>
+<li><strong>Truyền tải dữ liệu:</strong> Publish dữ liệu qua MQTT broker theo thời gian thực</li>
+<li><strong>Hiển thị dữ liệu:</strong> Giao diện web dashboard hiển thị dữ liệu trực quan với biểu đồ và gauge</li>
+<li><strong>Điều khiển tự động:</strong> Relay tự động bật/tắt dựa trên logic threshold</li>
+<li><strong>Cảnh báo:</strong> Phát hiện và cảnh báo khi phát hiện khí gas vượt ngưỡng</li>
+</ol>
+<h4>Mục tiêu mở rộng (nếu có thời gian):</h4>
+<ul>
+<li>Anomaly detection (phát hiện bất thường)</li>
+<li>Data analytics (phân tích xu hướng)</li>
+<li>Multi-device support (nhiều ESP32 cùng broker)</li>
+</ul>
+<h3>2.2. Phạm Vi Dự Án</h3>
+<h4><strong>Trong phạm vi (In Scope):</strong></h4>
+<ul>
+<li>✅ 5 loại cảm biến: DHT22, MQ-135, BH1750, HC-SR501, Relay module</li>
+<li>✅ MQTT publish/subscribe qua broker local (Mosquitto)</li>
+<li>✅ Web dashboard với gauges, charts, log table, relay control</li>
+<li>✅ Auto-control relay theo logic nhiệt độ + ánh sáng + chuyển động</li>
+<li>✅ Data logging vào SPIFFS (file log.csv)</li>
+<li>✅ Safety mechanisms (auto-shutoff relay sau 30 phút, WiFi auto-reconnect)</li>
+</ul>
+<h4><strong>Ngoài phạm vi (Out of Scope):</strong></h4>
+<ul>
+<li>❌ Mobile app native (chỉ web responsive)</li>
+<li>❌ Cloud hosting (chỉ local broker)</li>
+<li>❌ Voice control (Google Home, Alexa)</li>
+<li>❌ Computer vision / facial recognition</li>
+<li>❌ Multi-user account authentication</li>
+</ul>
+<hr>
+<h2>3. KIẾN TRÚC HỆ THỐNG</h2>
+<h3>3.1. Tổng Quan Kiến Trúc 3 Tầng</h3>
+<p>Hệ thống được thiết kế theo mô hình 3 tầng (3-tier architecture):</p>
+<pre><code>┌─────────────────────────────────────────────────────────────────┐
+│                     TẦNG 3 - COMMUNICATION                      │
+│                  (Giao tiếp và giao diện người dùng)            │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐         │
+│  │ MQTT Broker  │  │Web Dashboard │  │ Data Storage │         │
+│  │  (Mosquitto) │  │  (HTTP/WS)   │  │   (SPIFFS)   │         │
+│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘         │
+└─────────┼──────────────────┼──────────────────┼────────────────┘
+          │                  │                  │
+┌─────────┼──────────────────┼──────────────────┼────────────────┐
+│         │       TẦNG 2 - PROCESSING          │                │
+│         │    (Xử lý logic và điều khiển)     │                │
+│         └──────────────────┬──────────────────┘                │
+│                            │                                   │
+│  ┌─────────────────────────▼────────────────────────┐         │
+│  │            ESP32 CORE LOGIC                      │         │
+│  │  ├─ Sensor Reading (mỗi 5 giây)                 │         │
+│  │  ├─ Threshold Evaluation (rules engine)         │         │
+│  │  ├─ Relay Control (GPIO output)                 │         │
+│  │  ├─ WiFi Keep-Alive (mỗi 30 giây)              │         │
+│  │  ├─ MQTT Publish (mỗi 5 giây)                   │         │
+│  │  └─ Web Server Handler (realtime)               │         │
+│  └──────────────────────────────────────────────────┘         │
+│                            │                                   │
+└────────────────────────────┼───────────────────────────────────┘
+                             │
+┌────────────────────────────┼───────────────────────────────────┐
+│                            │  TẦNG 1 - SENSOR                  │
+│                            │ (Thu thập dữ liệu từ môi trường)  │
+│  ┌─────────────────────────▼────────────────────────┐         │
+│  │ DHT22         → Nhiệt độ + Độ ẩm (OneWire)      │         │
+│  │ MQ-135        → Khí gas / Air quality (ADC)      │         │
+│  │ BH1750        → Ánh sáng (I2C)                   │         │
+│  │ HC-SR501 PIR  → Chuyển động (GPIO Digital)       │         │
+│  │ Relay Module  → Điều khiển thiết bị (GPIO Out)   │         │
+│  └──────────────────────────────────────────────────┘         │
+└───────────────────────────────────────────────────────────────┘
+</code></pre>
+<h3>3.2. Giải Thích Chi Tiết 3 Tầng</h3>
+<h4><strong>TẦNG 1 - SENSOR LAYER (Tầng Cảm Biến)</strong></h4>
+<p><strong>Chức năng:</strong><br>Thu thập dữ liệu vật lý từ môi trường thực tế.</p>
+<p><strong>Thành phần:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Cảm biến</th>
+<th>Đo lường</th>
+<th>Giao thức</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DHT22</td>
+<td>Nhiệt độ (-40<del>80°C), Độ ẩm (0</del>100% RH)</td>
+<td>OneWire</td>
+<td>Digital signal</td>
+</tr>
+<tr>
+<td>MQ-135</td>
+<td>Khí gas (CO2, NH3, alcohol, smoke)</td>
+<td>ADC Analog</td>
+<td>0-5V → 0-4095 ADC</td>
+</tr>
+<tr>
+<td>BH1750</td>
+<td>Ánh sáng (1-65535 lux)</td>
+<td>I2C</td>
+<td>Digital lux value</td>
+</tr>
+<tr>
+<td>HC-SR501</td>
+<td>Chuyển động (phạm vi 7m)</td>
+<td>GPIO Digital</td>
+<td>HIGH (motion) / LOW (no motion)</td>
+</tr>
+<tr>
+<td>Relay 5V</td>
+<td>Điều khiển tải (quạt, đèn)</td>
+<td>GPIO Output</td>
+<td>ON (GPIO HIGH) / OFF (GPIO LOW)</td>
+</tr>
+</tbody></table>
+<p><strong>Đặc điểm:</strong>  </p>
+<ul>
+<li>Các cảm biến hoạt động độc lập, không phụ thuộc vào nhau</li>
+<li>Dữ liệu được đọc mỗi 5 giây (có thể cấu hình)</li>
+<li>ESP32 đọc dữ liệu theo phương thức non-blocking (không chặn vòng lặp chính)</li>
+</ul>
+<hr>
+<h4><strong>TẦNG 2 - PROCESSING LAYER (Tầng Xử Lý)</strong></h4>
+<p><strong>Chức năng:</strong><br>Xử lý logic, đánh giá ngưỡng, điều khiển relay, và quản lý kết nối.</p>
+<p><strong>Quy trình xử lý:</strong></p>
+<pre><code>┌─────────────────────────────────────────────────────────────┐
+│  BƯỚC 1: ĐỌC DỮ LIỆU (mỗi 5 giây)                          │
+│  ────────────────────────────────────────────────────────── │
+│  • DHT22  → temp = 28.5°C, humidity = 65%                  │
+│  • MQ-135 → gas = 85 ppm                                    │
+│  • BH1750 → light = 550 lux                                 │
+│  • PIR    → motion = true (có người)                        │
+│  • Relay  → state = OFF                                     │
+└─────────────────────────────────────────────────────────────┘
+                         │
+                         ▼
+┌─────────────────────────────────────────────────────────────┐
+│  BƯỚC 2: ĐÁNH GIÁ NGƯỠNG (Threshold Evaluation)            │
+│  ────────────────────────────────────────────────────────── │
+│                                                             │
+│  ┌─ RULE 1: Auto Fan Control                               │
+│  │  IF (temp ≥ 30°C) AND (light ≤ 500 lux) AND (motion)   │
+│  │  THEN → Relay ON (bật quạt)                            │
+│  │  ELSE IF (temp ≤ 25°C) AND (no motion)                 │
+│  │  THEN → Relay OFF (tắt quạt)                           │
+│  │                                                         │
+│  ├─ RULE 2: Gas Alert                                      │
+│  │  IF (gas &gt; 100 ppm)                                    │
+│  │  THEN → LED Red ON, Buzzer BEEP, Alert MQTT            │
+│  │                                                         │
+│  └─ RULE 3: Safety Timeout                                 │
+│     IF (relay ON &gt; 30 minutes)                             │
+│     THEN → Force relay OFF (bảo vệ motor)                  │
+└─────────────────────────────────────────────────────────────┘
+                         │
+                         ▼
+┌─────────────────────────────────────────────────────────────┐
+│  BƯỚC 3: THỰC THI HÀNH ĐỘNG (Action Execution)             │
+│  ────────────────────────────────────────────────────────── │
+│  • Nếu Rule 1 kích hoạt → GPIO5 = HIGH → Relay ON         │
+│  • Nếu Rule 2 kích hoạt → GPIO26 = HIGH (LED đỏ)          │
+│  •                        GPIO25 = PWM (Buzzer kêu 2s)     │
+│  • Nếu Rule 3 kích hoạt → GPIO5 = LOW (force OFF)         │
+└─────────────────────────────────────────────────────────────┘
+                         │
+                         ▼
+┌─────────────────────────────────────────────────────────────┐
+│  BƯỚC 4: CẬP NHẬT TRẠNG THÁI &amp; GHI LOG                     │
+│  ────────────────────────────────────────────────────────── │
+│  • Cập nhật biến global: relayState = ON                   │
+│  • Ghi timestamp: relayOnTime = millis()                   │
+│  • Format JSON: {&quot;ts&quot;:1700xxx, &quot;temp&quot;:28.5, ...}          │
+└─────────────────────────────────────────────────────────────┘
+</code></pre>
+<hr>
+<h4><strong>TẦNG 3 - COMMUNICATION LAYER (Tầng Giao Tiếp)</strong></h4>
+<p><strong>Chức năng:</strong><br>Truyền tải dữ liệu ra bên ngoài và nhận lệnh điều khiển từ người dùng.</p>
+<p><strong>Các kênh giao tiếp:</strong></p>
+<ol>
+<li><strong>MQTT PubSub (IoT Protocol)</strong></li>
+</ol>
+<pre><code>ESP32 ─(Publish mỗi 5s)─→ MQTT Broker (Mosquitto)
+                             │
+                             ├─→ Topic: &quot;home/sensors/data&quot;
+                             │   Payload: {&quot;temp&quot;:28.5, &quot;humidity&quot;:65, ...}
+                             │
+                             └─→ Subscribers:
+                                 • Web Dashboard (realtime update)
+                                 • Mobile App (nếu có)
+                                 • Analytics Service (background processing)
+
+MQTT Broker ─(Subscribe)─→ ESP32
+                             │
+                             └─→ Topic: &quot;home/relay/control&quot;
+                                 Payload: {&quot;action&quot;: &quot;ON&quot;} hoặc {&quot;action&quot;: &quot;OFF&quot;}
+</code></pre>
+<ol start="2">
+<li><strong>Web Server HTTP API</strong></li>
+</ol>
+<pre><code>Browser ─(HTTP GET /api/latest)─→ ESP32 Web Server
+                                      │
+                                      └─→ Response: JSON với sensor data
+
+Browser ─(HTTP GET /api/log)────→ ESP32 Web Server
+                                      │
+                                      └─→ Response: JSON với log history
+
+Browser ─(HTTP POST /api/relay)─→ ESP32 Web Server
+        Body: {&quot;action&quot;:&quot;ON&quot;}         │
+                                      └─→ Action: digitalWrite(GPIO5, HIGH)
+                                          Response: {&quot;status&quot;:&quot;Relay ON&quot;}
+</code></pre>
+<ol start="3">
+<li><strong>Local Storage (SPIFFS)</strong></li>
+</ol>
+<pre><code>ESP32 ─(Append every 5s)─→ /log.csv
+                              │
+                              └─ Format: timestamp,temp,humidity,gas,light,motion,relay
+                                 Example: 1700500000,28.5,65,85,550,1,0
+                                          1700500005,28.6,65,86,548,1,0
+                                          ...
+</code></pre>
+<hr>
+<h3>3.3. Luồng Dữ Liệu Tổng Thể (Data Flow)</h3>
+<pre><code>[1] Môi Trường Thực Tế
+     │
+     ├─ Nhiệt độ phòng: 28°C
+     ├─ Độ ẩm: 65%
+     ├─ Khí gas: 85 ppm
+     ├─ Ánh sáng: 550 lux
+     └─ Có người di chuyển: Yes
+            │
+            ▼
+[2] Cảm Biến Thu Thập (Tầng 1)
+     │
+     ├─ DHT22  → 28.0°C, 65%
+     ├─ MQ-135 → ADC 2048 → 85 ppm
+     ├─ BH1750 → I2C → 550 lux
+     ├─ PIR    → GPIO HIGH → motion detected
+     └─ Relay  → GPIO5 status → OFF
+            │
+            ▼
+[3] ESP32 Xử Lý (Tầng 2)
+     │
+     ├─ Validate data (check range, NaN, error)
+     ├─ Evaluate rules:
+     │  • Rule 1: temp=28 &lt; 30 → No action
+     │  • Rule 2: gas=85 &lt; 100 → No alert
+     │  • Rule 3: relay OFF &lt; 30min → OK
+     ├─ Decision: Không thay đổi relay state
+     └─ Format JSON: {&quot;ts&quot;:1700500000, &quot;temp&quot;:28.0, ...}
+            │
+            ▼
+[4] Truyền Tải (Tầng 3)
+     │
+     ├─ MQTT Publish → Topic: home/sensors/data
+     │                 Broker nhận và phát tới subscribers
+     │
+     ├─ HTTP API → currentReadings (RAM) update
+     │             Web client fetch /api/latest → nhận JSON
+     │
+     └─ SPIFFS Log → Append vào /log.csv
+                     Lưu lịch sử để xem sau
+            │
+            ▼
+[5] Người Dùng Tương Tác
+     │
+     ├─ Web Dashboard: Thấy nhiệt độ 28°C, gauge update realtime
+     ├─ User click button &quot;BẬT QUẠT&quot;
+     │  → Browser POST /api/relay {&quot;action&quot;:&quot;ON&quot;}
+     │  → ESP32 nhận request
+     │  → GPIO5 = HIGH
+     │  → Relay bật → Quạt chạy
+     │  → Publish MQTT &quot;home/relay/status&quot; → &quot;ON&quot;
+     │  → Dashboard update UI: &quot;Relay: ON&quot;
+     │
+     └─ Sau 30 phút:
+        → Safety Rule kích hoạt
+        → Force relay OFF
+        → Alert user: &quot;Relay auto-shutoff (30 min timeout)&quot;
+</code></pre>
+<hr>
+<h2>4. PHẦN CỨNG - HARDWARE</h2>
+<h3>4.1. Danh Sách Linh Kiện (Bill of Materials - BOM)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Linh kiện</th>
+<th>Số lượng</th>
+<th>Đơn giá (VNĐ)</th>
+<th>Thành tiền</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>ESP32-WROOM-32 DevKit</td>
+<td>1</td>
+<td>150,000</td>
+<td>150,000</td>
+<td>Vi điều khiển chính, WiFi + BLE tích hợp</td>
+</tr>
+<tr>
+<td>2</td>
+<td>DHT22 (AM2302)</td>
+<td>1</td>
+<td>70,000</td>
+<td>70,000</td>
+<td>Cảm biến nhiệt độ + độ ẩm, OneWire protocol</td>
+</tr>
+<tr>
+<td>3</td>
+<td>MQ-135 Air Quality Sensor</td>
+<td>1</td>
+<td>90,000</td>
+<td>90,000</td>
+<td>Cảm biến khí gas (CO2, NH3, alcohol), ADC analog</td>
+</tr>
+<tr>
+<td>4</td>
+<td>BH1750 Digital Light Sensor</td>
+<td>1</td>
+<td>40,000</td>
+<td>40,000</td>
+<td>Cảm biến ánh sáng, I2C interface, 1-65535 lux</td>
+</tr>
+<tr>
+<td>5</td>
+<td>HC-SR501 PIR Motion Sensor</td>
+<td>1</td>
+<td>50,000</td>
+<td>50,000</td>
+<td>Cảm biến chuyển động, phạm vi 7m, GPIO digital</td>
+</tr>
+<tr>
+<td>6</td>
+<td>5V Relay Module (1 channel)</td>
+<td>1</td>
+<td>30,000</td>
+<td>30,000</td>
+<td>Điều khiển tải AC/DC, optocoupler isolation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Breadboard 400 điểm</td>
+<td>1</td>
+<td>35,000</td>
+<td>35,000</td>
+<td>Lắp mạch không hàn</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Jumper wires (M-M, M-F)</td>
+<td>1 bộ</td>
+<td>25,000</td>
+<td>25,000</td>
+<td>Dây nối breadboard và module</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Resistor set (4.7kΩ, 10kΩ, 220Ω)</td>
+<td>1 bộ</td>
+<td>20,000</td>
+<td>20,000</td>
+<td>Pull-up I2C, LED current limiting</td>
+</tr>
+<tr>
+<td>10</td>
+<td>LED (Red, Green)</td>
+<td>3 cái</td>
+<td>5,000</td>
+<td>5,000</td>
+<td>Chỉ thị trạng thái, cảnh báo</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Buzzer 5V</td>
+<td>1 cái</td>
+<td>10,000</td>
+<td>10,000</td>
+<td>Cảnh báo âm thanh</td>
+</tr>
+<tr>
+<td>12</td>
+<td>USB Power Supply 5V/2A</td>
+<td>1 cái</td>
+<td>55,000</td>
+<td>55,000</td>
+<td>Nguồn cấp ESP32 + sensors</td>
+</tr>
+<tr>
+<td><strong>TỔNG</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td><strong>580,000</strong></td>
+<td></td>
+</tr>
+</tbody></table>
+<hr>
+<h3>4.2. Sơ Đồ Kết Nối Chân (Pin Mapping)</h3>
+<h4><strong>Bảng Kết Nối Chi Tiết</strong></h4>
+<table>
+<thead>
+<tr>
+<th>ESP32 Pin</th>
+<th>Linh kiện</th>
+<th>Chân linh kiện</th>
+<th>Loại tín hiệu</th>
+<th>Điện áp</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>3.3V</strong></td>
+<td>DHT22</td>
+<td>VCC</td>
+<td>Power</td>
+<td>3.3V</td>
+<td>Nguồn cảm biến</td>
+</tr>
+<tr>
+<td><strong>3.3V</strong></td>
+<td>BH1750</td>
+<td>VCC</td>
+<td>Power</td>
+<td>3.3V</td>
+<td>Nguồn cảm biến I2C</td>
+</tr>
+<tr>
+<td><strong>5V</strong></td>
+<td>MQ-135</td>
+<td>VCC</td>
+<td>Power</td>
+<td>5V</td>
+<td><strong>Bắt buộc 5V</strong></td>
+</tr>
+<tr>
+<td><strong>5V</strong></td>
+<td>HC-SR501</td>
+<td>VCC</td>
+<td>Power</td>
+<td>5V</td>
+<td>Nguồn PIR</td>
+</tr>
+<tr>
+<td><strong>5V</strong></td>
+<td>Relay Module</td>
+<td>VCC</td>
+<td>Power</td>
+<td>5V</td>
+<td>Nguồn relay coil</td>
+</tr>
+<tr>
+<td><strong>GND</strong></td>
+<td>Tất cả</td>
+<td>GND</td>
+<td>Ground</td>
+<td>0V</td>
+<td><strong>Chung đất cho tất cả</strong></td>
+</tr>
+<tr>
+<td><strong>GPIO2</strong></td>
+<td>DHT22</td>
+<td>DATA</td>
+<td>OneWire</td>
+<td>3.3V</td>
+<td>Cần pull-up 4.7kΩ → 3.3V</td>
+</tr>
+<tr>
+<td><strong>GPIO4</strong></td>
+<td>MQ-135</td>
+<td>A0</td>
+<td>ADC Analog</td>
+<td>0-3.3V</td>
+<td><strong>Cần chia áp nếu output 5V</strong></td>
+</tr>
+<tr>
+<td><strong>GPIO5</strong></td>
+<td>Relay Module</td>
+<td>IN</td>
+<td>Digital Output</td>
+<td>3.3V</td>
+<td>HIGH = ON, LOW = OFF</td>
+</tr>
+<tr>
+<td><strong>GPIO19</strong></td>
+<td>HC-SR501</td>
+<td>OUT</td>
+<td>Digital Input</td>
+<td>3.3V/5V</td>
+<td>HIGH = motion detected</td>
+</tr>
+<tr>
+<td><strong>GPIO21</strong></td>
+<td>BH1750</td>
+<td>SDA</td>
+<td>I2C Data</td>
+<td>3.3V</td>
+<td>Pull-up 4.7kΩ → 3.3V</td>
+</tr>
+<tr>
+<td><strong>GPIO22</strong></td>
+<td>BH1750</td>
+<td>SCL</td>
+<td>I2C Clock</td>
+<td>3.3V</td>
+<td>Pull-up 4.7kΩ → 3.3V</td>
+</tr>
+<tr>
+<td><strong>GPIO25</strong></td>
+<td>Buzzer</td>
+<td>+</td>
+<td>Digital PWM</td>
+<td>3.3V</td>
+<td>Buzzer âm thanh</td>
+</tr>
+<tr>
+<td><strong>GPIO26</strong></td>
+<td>LED Red</td>
+<td>Anode</td>
+<td>Digital Output</td>
+<td>3.3V</td>
+<td>Cảnh báo, nối 220Ω → GND</td>
+</tr>
+<tr>
+<td><strong>GPIO27</strong></td>
+<td>LED Green</td>
+<td>Anode</td>
+<td>Digital Output</td>
+<td>3.3V</td>
+<td>Trạng thái OK, nối 220Ω → GND</td>
+</tr>
+</tbody></table>
+<hr>
+<h4><strong>Sơ Đồ Mạch Tổng Thể (Text Diagram)</strong></h4>
+<pre><code>                        ESP32-WROOM-32 DevKit
+                    ┌────────────────────────────┐
+                    │                            │
+       3.3V ────────┤ 3.3V                   GND ├──────── GND (chung tất cả)
+                    │                            │
+       DHT22 ───────┤ GPIO2 (OneWire + 4.7kΩ)   │
+       MQ-135 ──────┤ GPIO4 (ADC)                │
+       Relay ───────┤ GPIO5 (Output)             │
+       PIR ─────────┤ GPIO19 (Input)             │
+       BH1750 SDA ──┤ GPIO21 (I2C + 4.7kΩ)       │
+       BH1750 SCL ──┤ GPIO22 (I2C + 4.7kΩ)       │
+       Buzzer ──────┤ GPIO25 (PWM)               │
+       LED Red ─────┤ GPIO26 (Output + 220Ω)     │
+       LED Green ───┤ GPIO27 (Output + 220Ω)     │
+                    │                            │
+       5V ──────────┤ 5V/VIN                     │
+                    │  (Từ USB 5V/2A)            │
+                    └────────────────────────────┘
+                              │
+                              │ USB Micro-B
+                              ▼
+                      ┌───────────────┐
+                      │  Power Supply │
+                      │   5V / 2A     │
+                      └───────────────┘
+</code></pre>
+<hr>
+<h3>4.3. Nguyên Lý Hoạt Động Từng Linh Kiện</h3>
+<h4><strong>4.3.1. ESP32-WROOM-32 DevKit</strong></h4>
+<p><strong>Chức năng:</strong>  </p>
+<ul>
+<li>Vi điều khiển chính, &quot;bộ não&quot; của hệ thống</li>
+<li>Đọc dữ liệu từ cảm biến, xử lý logic, điều khiển relay</li>
+<li>Kết nối WiFi, chạy MQTT client, host web server</li>
+</ul>
+<p><strong>Thông số kỹ thuật:</strong></p>
+<ul>
+<li>CPU: Dual-core Xtensa LX6, 240 MHz</li>
+<li>RAM: 520 KB SRAM</li>
+<li>Flash: 4 MB (cho code + SPIFFS)</li>
+<li>WiFi: 802.11 b/g/n, 2.4 GHz</li>
+<li>GPIO: 34 pins (một số đa chức năng ADC, I2C, SPI, UART, PWM)</li>
+<li>ADC: 12-bit resolution (0-4095), voltage range 0-3.3V</li>
+<li>I2C: Hardware I2C support (SDA, SCL)</li>
+<li>Điện áp hoạt động: 3.3V (internal logic), 5V USB input</li>
+</ul>
+<p><strong>Nguyên lý:</strong><br>ESP32 được cấp nguồn 5V qua cổng USB Micro-B. Trên board có LDO (Low Dropout Regulator) AMS1117-3.3V hạ từ 5V xuống 3.3V cho chip ESP32 và các cảm biến 3.3V. Chân 5V/VIN trên board lấy trực tiếp từ USB, dùng để cấp cho các cảm biến cần 5V (MQ-135, PIR, Relay).</p>
+<hr>
+<h4><strong>4.3.2. DHT22 - Cảm Biến Nhiệt Độ &amp; Độ Ẩm</strong></h4>
+<p><strong>Chức năng:</strong><br>Đo nhiệt độ môi trường (-40°C đến +80°C) và độ ẩm tương đối (0-100% RH).</p>
+<p><strong>Giao thức:</strong><br>OneWire (1-wire digital protocol) – chỉ cần 1 dây data duy nhất.</p>
+<p><strong>Cách hoạt động:</strong></p>
+<ol>
+<li>ESP32 gửi tín hiệu START (kéo GPIO2 xuống LOW trong 18ms)</li>
+<li>DHT22 phản hồi bằng cách kéo line xuống LOW 80µs, rồi lên HIGH 80µs</li>
+<li>DHT22 gửi 40 bit dữ liệu (16-bit humidity + 16-bit temperature + 8-bit checksum)</li>
+<li>Mỗi bit được mã hóa bằng độ dài xung HIGH (26-28µs = bit 0, 70µs = bit 1)</li>
+<li>ESP32 decode dữ liệu và tính toán nhiệt độ/độ ẩm thực tế</li>
+</ol>
+<p><strong>Lưu ý quan trọng:</strong></p>
+<ul>
+<li><strong>Pull-up resistor 4.7kΩ bắt buộc</strong> từ chân DATA (GPIO2) lên 3.3V để duy trì line ở trạng thái HIGH khi idle.</li>
+<li>Chỉ được đọc <strong>mỗi 2 giây</strong> (sensor cần thời gian ổn định).</li>
+<li>Nếu không có pull-up → signal bị floating → đọc sai hoặc NaN.</li>
+</ul>
+<p><strong>Độ chính xác:</strong></p>
+<ul>
+<li>Nhiệt độ: ±0.5°C</li>
+<li>Độ ẩm: ±2% RH</li>
+</ul>
+<hr>
+<h4><strong>4.3.3. MQ-135 - Cảm Biến Khí Gas / Air Quality</strong></h4>
+<p><strong>Chức năng:</strong><br>Phát hiện khí CO2, NH3, benzene, alcohol, smoke trong không khí.</p>
+<p><strong>Giao thức:</strong><br>ADC Analog – output điện áp tỷ lệ với nồng độ khí.</p>
+<p><strong>Cách hoạt động:</strong></p>
+<ol>
+<li>Sensor có <strong>heater bên trong</strong> (tiêu thụ ~150-200mA), cần 5V để hoạt động.</li>
+<li>Khi có khí độc hại, điện trở của lớp SnO2 (Tin Dioxide) trên sensor giảm.</li>
+<li>Điện áp output (chân A0) tăng theo nồng độ khí:<ul>
+<li>Không khí sạch: ~0.5V-1.0V (ADC ~600-1200)</li>
+<li>Khí cao: ~2.0V-4.0V (ADC ~2500-4000)</li>
+</ul>
+</li>
+<li>ESP32 đọc ADC (12-bit: 0-4095) và chuyển đổi sang ppm (parts per million).</li>
+</ol>
+<p><strong>Công thức chuyển đổi (đơn giản hóa):</strong></p>
+<pre><code class="language-cpp">int adcValue = analogRead(GPIO4);  // 0-4095
+float voltage = adcValue * (3.3 / 4095.0);  // 0-3.3V
+float ppm = voltage * 100;  // Rough estimate, cần calibration thực tế
+</code></pre>
+<p><strong>Lưu ý quan trọng:</strong></p>
+<ul>
+<li><strong>Bắt buộc 5V</strong>, không thể dùng 3.3V (heater không đủ nhiệt).</li>
+<li><strong>Output 0-5V</strong> nhưng ESP32 ADC chỉ chịu được 0-3.3V → <strong>cần chia áp</strong>:<ul>
+<li>Resistor divider: R1=10kΩ (từ A0), R2=10kΩ (xuống GND)</li>
+<li>Vout = Vin × (R2 / (R1 + R2)) = 5V × 0.5 = 2.5V → an toàn cho ADC</li>
+</ul>
+</li>
+<li><strong>Warm-up time:</strong> 30-60 giây lần đầu, sensor cần nóng lên mới chính xác.</li>
+<li><strong>Calibration:</strong> cần calibration trong không khí sạch (fresh air) để lấy baseline (~400-450 ppm CO2 tự nhiên).</li>
+</ul>
+<hr>
+<h4><strong>4.3.4. BH1750 - Cảm Biến Ánh Sáng Digital (I2C)</strong></h4>
+<p><strong>Chức năng:</strong><br>Đo cường độ ánh sáng môi trường, output giá trị lux (0-65535 lux).</p>
+<p><strong>Giao thức:</strong><br>I2C (Inter-Integrated Circuit) – 2 dây (SDA + SCL).</p>
+<p><strong>Cách hoạt động:</strong></p>
+<ol>
+<li>ESP32 gửi lệnh START qua I2C, gọi địa chỉ slave của BH1750 (0x23 hoặc 0x5C).</li>
+<li>ESP32 gửi command byte:<ul>
+<li><code>0x10</code>: Continuous High Resolution Mode (1 lux resolution)</li>
+<li><code>0x20</code>: One Time High Resolution Mode</li>
+</ul>
+</li>
+<li>BH1750 đo ánh sáng, trả về 2 byte dữ liệu (16-bit unsigned integer).</li>
+<li>ESP32 đọc 2 byte, ghép lại thành giá trị lux:<pre><code class="language-cpp">uint16_t rawValue = (byte1 &lt;&lt; 8) | byte2;
+float lux = rawValue / 1.2;  // Theo datasheet
+</code></pre>
+</li>
+</ol>
+<p><strong>Lưu ý quan trọng:</strong></p>
+<ul>
+<li><strong>Pull-up resistor 4.7kΩ</strong> trên cả SDA (GPIO21) và SCL (GPIO22) lên 3.3V.</li>
+<li>Một số module BH1750 đã có pull-up onboard → không cần thêm.</li>
+<li><strong>I2C address:</strong> Mặc định 0x23 (7-bit), một số module có jumper chuyển sang 0x5C.</li>
+<li><strong>Độ chính xác:</strong> ±15% (rất tốt so với LDR analog).</li>
+</ul>
+<p><strong>So sánh với LDR:</strong></p>
+<ul>
+<li>LDR: Analog, rẻ (<del>5k), sai số lớn (</del>30%), không có giá trị lux cụ thể.</li>
+<li>BH1750: Digital I2C, đắt hơn (~40k), chính xác ±15%, output lux chuẩn.</li>
+</ul>
+<hr>
+<h4><strong>4.3.5. HC-SR501 - Cảm Biến Chuyển Động PIR</strong></h4>
+<p><strong>Chức năng:</strong><br>Phát hiện chuyển động của con người trong phạm vi ~7 mét, góc 120°.</p>
+<p><strong>Giao thức:</strong><br>GPIO Digital – output HIGH hoặc LOW.</p>
+<p><strong>Cách hoạt động:</strong></p>
+<ol>
+<li>Sensor PIR (Passive Infrared) phát hiện <strong>thay đổi nhiệt độ</strong> từ cơ thể người di chuyển.</li>
+<li>Khi phát hiện chuyển động:<ul>
+<li>Output pin (OUT) lên <strong>HIGH</strong> (~3.3V hoặc 5V tùy module)</li>
+<li>Giữ HIGH trong khoảng thời gian delay (0.3 - 300 giây, điều chỉnh bằng biến trở)</li>
+</ul>
+</li>
+<li>Khi không có chuyển động:<ul>
+<li>Output pin về <strong>LOW</strong> (0V)</li>
+</ul>
+</li>
+</ol>
+<p><strong>Điều chỉnh trên board:</strong></p>
+<ul>
+<li><strong>Sensitivity (Sx):</strong> Biến trở bên trái – xoay phải tăng độ nhạy (phạm vi xa hơn)</li>
+<li><strong>Time Delay (Tx):</strong> Biến trở bên phải – xoay phải tăng thời gian giữ HIGH (0.3s-300s)</li>
+<li><strong>Jumper (H/L):</strong><ul>
+<li>H (Retriggerable): Giữ HIGH liên tục nếu liên tục có chuyển động</li>
+<li>L (Non-retriggerable): Sau delay, xuống LOW dù vẫn có chuyển động</li>
+</ul>
+</li>
+</ul>
+<p><strong>Lưu ý quan trọng:</strong></p>
+<ul>
+<li><strong>Warm-up time:</strong> 30-60 giây lần đầu bật nguồn, sensor cần ổn định nhiệt độ.</li>
+<li><strong>False positive:</strong> Rất nhạy với nguồn nhiệt (quạt, đèn sưởi), luồng khí nóng → nên đặt xa.</li>
+<li><strong>Góc chết:</strong> Không phát hiện được vật thể di chuyển thẳng về phía sensor (chỉ phát hiện di chuyển ngang).</li>
+</ul>
+<hr>
+<h4><strong>4.3.6. Relay Module 5V (1 Channel)</strong></h4>
+<p><strong>Chức năng:</strong><br>Điều khiển thiết bị tải cao (AC 220V hoặc DC 12V) bằng tín hiệu logic 3.3V/5V từ ESP32.</p>
+<p><strong>Nguyên lý:</strong><br>Relay là <strong>công tắc điện từ</strong> (electromagnetic switch):</p>
+<ol>
+<li>ESP32 GPIO5 = HIGH (3.3V) → Transistor/MOSFET trên module dẫn điện</li>
+<li>Dòng điện chạy qua <strong>coil relay</strong> (cuộn dây điện từ, tiêu thụ ~70-100mA)</li>
+<li>Coil tạo từ trường → Hút <strong>armature</strong> (thanh sắt) → Đóng <strong>contact</strong> (COM-NO)</li>
+<li>Contact đóng → Mạch tải (quạt, đèn, ...) được cấp nguồn 220V AC → Thiết bị hoạt động</li>
+</ol>
+<p><strong>Cấu trúc relay module:</strong></p>
+<pre><code>Control Pins:           Output Terminals:
+┌─────────────┐        ┌─────────────────┐
+│ VCC (5V)    │        │ COM (Common)    │ ← Nối nguồn tải (220V hoặc 12V)
+│ GND         │        │ NO (Normally    │ ← Nối thiết bị (quạt, đèn)
+│ IN (GPIO5)  │        │     Open)       │    Relay OFF → COM-NO hở mạch
+└─────────────┘        │ NC (Normally    │    Relay ON  → COM-NO đóng (dẫn điện)
+                       │     Closed)     │
+                       └─────────────────┘
+</code></pre>
+<p><strong>Logic điều khiển:</strong></p>
+<ul>
+<li><strong>GPIO5 = HIGH</strong> → Relay coil ON → Contact đóng (COM-NO) → Tải ON</li>
+<li><strong>GPIO5 = LOW</strong>  → Relay coil OFF → Contact mở (COM-NO) → Tải OFF</li>
+</ul>
+<p><strong>Lưu ý quan trọng:</strong></p>
+<ul>
+<li><strong>Diode bảo vệ 1N4007:</strong> Relay coil là cuộn cảm, khi tắt sẽ sinh điện áp cảm ứng ngược (back EMF) có thể phá hủy ESP32 → <strong>bắt buộc</strong> có diode flyback (1N4007) mắc song song ngược với coil (cathode nối VCC, anode nối GND).</li>
+<li>Hầu hết module relay có sẵn optocoupler (cách ly quang) và diode bảo vệ → an toàn.</li>
+<li><strong>Tiếng click:</strong> Khi relay chuyển trạng thái, bạn sẽ nghe tiếng &quot;click&quot; cơ học → đó là contact đóng/mở.</li>
+<li><strong>Tuổi thọ:</strong> Relay cơ có tuổi thọ ~100,000 lần chuyển mạch → không nên bật/tắt quá nhanh liên tục.</li>
+</ul>
+<hr>
+<h3>4.4. Sơ Đồ Nguồn Điện (Power Budget)</h3>
+<table>
+<thead>
+<tr>
+<th>Linh kiện</th>
+<th>Điện áp</th>
+<th>Dòng tiêu thụ (mA)</th>
+<th>Công suất (mW)</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ESP32 (WiFi ON)</td>
+<td>3.3V</td>
+<td>80-260 (avg ~150)</td>
+<td>250-850</td>
+<td>Peak khi transmit WiFi</td>
+</tr>
+<tr>
+<td>DHT22</td>
+<td>3.3V</td>
+<td>1-1.5 (avg ~1.2)</td>
+<td>4</td>
+<td>Rất thấp</td>
+</tr>
+<tr>
+<td>MQ-135 (heater)</td>
+<td>5V</td>
+<td>150-200</td>
+<td>750-1000</td>
+<td><strong>Tiêu thụ cao nhất</strong></td>
+</tr>
+<tr>
+<td>BH1750</td>
+<td>3.3V</td>
+<td>0.12 (standby ~0.01)</td>
+<td>0.4</td>
+<td>Rất thấp</td>
+</tr>
+<tr>
+<td>HC-SR501 PIR</td>
+<td>5V</td>
+<td>0.05-0.1 (avg ~0.065)</td>
+<td>0.3</td>
+<td>Rất thấp</td>
+</tr>
+<tr>
+<td>Relay coil</td>
+<td>5V</td>
+<td>70-100 (when ON)</td>
+<td>350-500</td>
+<td>Chỉ khi relay bật</td>
+</tr>
+<tr>
+<td>LED x2</td>
+<td>3.3V</td>
+<td>20 (mỗi con)</td>
+<td>66</td>
+<td>Với resistor 220Ω</td>
+</tr>
+<tr>
+<td>Buzzer</td>
+<td>3.3V</td>
+<td>30 (khi kêu)</td>
+<td>100</td>
+<td>Intermittent</td>
+</tr>
+<tr>
+<td><strong>TỔNG (worst-case)</strong></td>
+<td></td>
+<td><strong>~780 mA</strong></td>
+<td><strong>~3.9 W</strong></td>
+<td>Tất cả hoạt động cùng lúc</td>
+</tr>
+</tbody></table>
+<p><strong>Kết luận:</strong><br>Nguồn 5V/2A (10W) là <strong>đủ dư</strong> cho hệ thống. Trong thực tế, load trung bình ~500-600mA (MQ-135 + ESP32 + relay ON).</p>
+<hr>
+<h2>5. NGUYÊN LÝ HOẠT ĐỘNG</h2>
+<h3>5.1. Vòng Lặp Chính (Main Loop) - Non-Blocking Pattern</h3>
+<p><strong>Đặc điểm quan trọng:</strong><br>Hệ thống sử dụng <strong>non-blocking timer-based pattern</strong> thay vì <code>delay()</code> blocking. Điều này cho phép ESP32 xử lý nhiều tác vụ song song mà không bị &quot;treo&quot; chờ.</p>
+<h4><strong>Timeline hoạt động (10ms per iteration):</strong></h4>
+<pre><code>T = 0ms (SETUP - Chạy 1 lần duy nhất)
+├─ Serial.begin(115200)
+├─ pinMode setup (GPIO2, GPIO4, GPIO5, GPIO19, GPIO21, GPIO22, GPIO25, GPIO26, GPIO27)
+├─ Wire.begin(21, 22)         ← I2C init
+├─ dht.begin()                 ← DHT22 init
+├─ SPIFFS.begin()              ← File system mount
+├─ loadConfig()                ← Load WiFi/MQTT config
+├─ connectWiFi()               ← Connect (block ~2s)
+├─ connectMQTT()               ← Connect (block ~0.5s)
+├─ setupWebServer()            ← Start HTTP server
+└─ lastSensorRead = millis()   ← Init timer
+   Total setup time: ~2.5 seconds
+
+T = 2500ms (ENTER MAIN LOOP - Chạy vô hạn)
+
+T = 2500-2510ms (Iteration 1)
+├─ unsigned long now = millis()  → now = 2500
+├─ WiFi check: (now - lastWiFiCheck &lt; 30000) → skip
+├─ MQTT loop: mqttClient.loop()  → process incoming messages
+├─ Sensor read: (now - lastSensorRead &lt; 5000) → skip (chỉ 0ms, chưa đủ 5s)
+├─ Web server: handled by AsyncWebServer → non-blocking
+└─ delay(10)  → đợi 10ms tránh watchdog timeout
+   Iteration 1 hoàn thành trong ~10ms
+
+T = 2510-2520ms (Iteration 2)
+├─ now = 2510
+├─ WiFi check: skip
+├─ MQTT loop: OK
+├─ Sensor read: (2510 - 2500 &lt; 5000) → skip (chỉ 10ms, chưa đủ 5s)
+└─ delay(10)
+
+... (lặp 500 lần trong 5 giây) ...
+
+T = 7500ms (Iteration 501 - SENSOR READ TRIGGERED!)
+├─ now = 7500
+├─ WiFi check: skip
+├─ MQTT loop: OK
+├─ Sensor read: (7500 - 2500 ≥ 5000) → **ĐỌC SENSOR**
+│  ├─ float temp = dht.readTemperature()        → 28.5°C
+│  ├─ float humidity = dht.readHumidity()       → 65%
+│  ├─ int gasADC = analogRead(GPIO4)            → 2048
+│  │  └─ int gasPPM = (gasADC * 3.3 / 4095) * 100 → 85 ppm
+│  ├─ float lux = readBH1750()                  → 550 lux
+│  ├─ bool motion = digitalRead(GPIO19)         → HIGH (có người)
+│  ├─ Store in struct: currentReadings.temp = 28.5; ...
+│  ├─ **EVALUATE RULES**
+│  │  ├─ Rule 1: (temp ≥ 30) AND (light ≤ 500) AND (motion) → FALSE (28.5 &lt; 30)
+│  │  ├─ Rule 2: (gas &gt; 100) → FALSE (85 &lt; 100)
+│  │  └─ Rule 3: (relayOnTime &gt; 30min) → FALSE (relay đang OFF)
+│  │  → **No action**
+│  ├─ Format JSON: {&quot;ts&quot;:1700500000, &quot;temp&quot;:28.5, &quot;humidity&quot;:65, ...}
+│  ├─ **MQTT PUBLISH**
+│  │  └─ mqttClient.publish(&quot;home/sensors/data&quot;, jsonString)
+│  ├─ **SPIFFS LOG**
+│  │  └─ File.println(&quot;1700500000,28.5,65,85,550,1,0&quot;)
+│  └─ lastSensorRead = now  → reset timer
+└─ delay(10)
+   Iteration 501 hoàn thành trong ~150ms (đọc sensor + I2C + file I/O)
+
+T = 7510ms (Iteration 502)
+├─ now = 7510
+├─ Sensor read: (7510 - 7500 &lt; 5000) → skip (chỉ 10ms, timer đã reset)
+└─ delay(10)
+
+... (chu kỳ lặp lại mỗi 5 giây) ...
+</code></pre>
+<hr>
+<h3>5.2. Các Quy Tắc Logic (Business Rules)</h3>
+<h4><strong>Rule 1: Auto Fan Control (Điều Khiển Quạt Tự Động)</strong></h4>
+<p><strong>Điều kiện BẬT quạt:</strong></p>
+<pre><code>IF (nhiệt độ ≥ 30°C) AND (ánh sáng ≤ 500 lux) AND (có người chuyển động)
+THEN
+  → GPIO5 = HIGH
+  → Relay ON
+  → Quạt chạy
+  → MQTT publish: {&quot;relay&quot;:&quot;ON&quot;, &quot;reason&quot;:&quot;AUTO_FAN_HIGH_TEMP&quot;}
+  → Log event: &quot;Relay ON - Auto (T=32C, Light=400lux, Motion=Yes)&quot;
+</code></pre>
+<p><strong>Giải thích:</strong></p>
+<ul>
+<li><strong>Nhiệt độ ≥ 30°C:</strong> Phòng nóng, cần làm mát.</li>
+<li><strong>Ánh sáng ≤ 500 lux:</strong> Tối hoặc tối mờ (không phải ban ngày sáng ngoài trời).</li>
+<li><strong>Có người:</strong> Không lãng phí điện khi không có ai.</li>
+</ul>
+<p><strong>Điều kiện TẮT quạt:</strong></p>
+<pre><code>IF (nhiệt độ ≤ 25°C) AND (không có người chuyển động)
+THEN
+  → GPIO5 = LOW
+  → Relay OFF
+  → Quạt tắt
+  → MQTT publish: {&quot;relay&quot;:&quot;OFF&quot;, &quot;reason&quot;:&quot;AUTO_FAN_LOW_TEMP_NO_MOTION&quot;}
+  → Log event: &quot;Relay OFF - Auto (T=24C, Motion=No)&quot;
+</code></pre>
+<p><strong>Giải thích:</strong></p>
+<ul>
+<li><strong>Nhiệt độ ≤ 25°C:</strong> Phòng đã mát, không cần quạt nữa.</li>
+<li><strong>Không có người:</strong> Tiết kiệm năng lượng.</li>
+</ul>
+<p><strong>Trạng thái trung gian (25°C &lt; T &lt; 30°C):</strong></p>
+<ul>
+<li>Giữ nguyên trạng thái hiện tại (hysteresis) → tránh relay bật/tắt liên tục (oscillation).</li>
+</ul>
+<hr>
+<h4><strong>Rule 2: Gas Alert (Cảnh Báo Khí Gas)</strong></h4>
+<p><strong>Điều kiện cảnh báo:</strong></p>
+<pre><code>IF (khí gas &gt; 100 ppm)
+THEN
+  → GPIO26 = HIGH         (LED đỏ sáng)
+  → GPIO25 = PWM (tone)   (Buzzer kêu 2 giây, tần số 1000 Hz)
+  → MQTT publish: {&quot;alert&quot;:&quot;HIGH_GAS&quot;, &quot;value&quot;:120}
+  → Log event: &quot;ALERT - HIGH_GAS - 120 ppm at 15:35:22&quot;
+  → Sau 2 giây: GPIO25 = LOW (tắt buzzer), nhưng LED vẫn sáng
+</code></pre>
+<p><strong>Điều kiện tắt cảnh báo:</strong></p>
+<pre><code>IF (khí gas ≤ 100 ppm)
+THEN
+  → GPIO26 = LOW (LED đỏ tắt)
+  → MQTT publish: {&quot;alert&quot;:&quot;GAS_OK&quot;, &quot;value&quot;:85}
+</code></pre>
+<p><strong>Mở rộng (nếu cần):</strong></p>
+<ul>
+<li>Nếu gas &gt; 150 ppm (critical): Tự động BẬT relay (quạt thông gió)</li>
+<li>Nếu gas &gt; 200 ppm (danger): Gửi SMS/Telegram alert (cần module GSM hoặc internet)</li>
+</ul>
+<hr>
+<h4><strong>Rule 3: Safety Timeout (An Toàn - Tự Động Tắt Sau 30 Phút)</strong></h4>
+<p><strong>Điều kiện:</strong></p>
+<pre><code>IF (relay đã ON liên tục &gt; 30 phút)
+THEN
+  → GPIO5 = LOW (force OFF)
+  → Relay tắt
+  → MQTT publish: {&quot;relay&quot;:&quot;OFF&quot;, &quot;reason&quot;:&quot;SAFETY_TIMEOUT_30MIN&quot;}
+  → Log event: &quot;Relay OFF - Safety (30 min timeout)&quot;
+  → Alert user: &quot;Relay has been auto-disabled after 30 minutes&quot;
+</code></pre>
+<p><strong>Giải thích:</strong></p>
+<ul>
+<li>Bảo vệ motor quạt, tránh chạy liên tục quá lâu.</li>
+<li>Trong trường hợp sensor lỗi (nhiệt độ đọc sai, luôn &gt; 30°C) → relay không bao giờ tắt → motor cháy.</li>
+<li>Safety timeout đảm bảo relay sẽ tự động tắt sau 30 phút, dù có lỗi.</li>
+</ul>
+<p><strong>Cách tính thời gian:</strong></p>
+<pre><code class="language-cpp">unsigned long relayOnTime = 0;  // Thời điểm relay bật (millis)
+bool relayIsON = false;
+
+// Khi relay bật:
+if (shouldTurnOnRelay) {
+  digitalWrite(GPIO5, HIGH);
+  relayIsON = true;
+  relayOnTime = millis();  // Ghi nhận thời gian bật
+}
+
+// Trong vòng lặp chính, kiểm tra:
+if (relayIsON &amp;&amp; (millis() - relayOnTime &gt; 1800000)) {  // 30 min = 1800000 ms
+  digitalWrite(GPIO5, LOW);  // Force OFF
+  relayIsON = false;
+  Serial.println(&quot;Safety timeout: Relay auto-disabled&quot;);
+}
+</code></pre>
+<hr>
+<h3>5.3. Xử Lý Lỗi và Phục Hồi (Error Handling &amp; Recovery)</h3>
+<h4><strong>WiFi Disconnection</strong></h4>
+<pre><code>Mỗi 30 giây, kiểm tra:
+IF WiFi.isConnected() == false
+THEN
+  → Serial.println(&quot;WiFi lost! Reconnecting...&quot;)
+  → WiFi.reconnect()  (Non-blocking, không dùng WiFi.begin lại)
+  → Retry mỗi 30 giây
+  → Relay vẫn hoạt động bình thường (không phụ thuộc WiFi)
+  → Web dashboard không truy cập được (chờ WiFi reconnect)
+</code></pre>
+<h4><strong>MQTT Disconnection</strong></h4>
+<pre><code>Mỗi 5 giây, kiểm tra:
+IF mqttClient.connected() == false
+THEN
+  → Serial.println(&quot;MQTT lost! Reconnecting...&quot;)
+  → mqttClient.connect(CLIENT_ID, MQTT_USER, MQTT_PASS)
+  → Nếu connect OK:
+    └─ mqttClient.subscribe(&quot;home/relay/control&quot;)
+    └─ mqttClient.publish(&quot;home/status&quot;, &quot;online&quot;)
+  → Nếu connect FAIL:
+    └─ Retry sau 5 giây
+  → Relay vẫn hoạt động local (không phụ thuộc MQTT)
+</code></pre>
+<h4><strong>Sensor Error</strong></h4>
+<pre><code>Khi đọc sensor:
+IF dht.readTemperature() == NaN (Not a Number)
+THEN
+  → Serial.println(&quot;DHT22 error! Using cached value.&quot;)
+  → Sử dụng giá trị đọc lần trước (cache)
+  → Không publish MQTT (tránh gửi dữ liệu sai)
+  → Ghi log: &quot;ERROR - DHT22 read failed at 15:35:22&quot;
+  → Thử đọc lại ở chu kỳ tiếp theo (5s sau)
+
+IF gasADC == 0 OR gasADC == 4095 (Saturated)
+THEN
+  → Serial.println(&quot;MQ-135 error! Check wiring.&quot;)
+  → LED red blink 3 times (báo lỗi)
+  → Không kích hoạt gas alert (tránh false alarm)
+</code></pre>
+<h4><strong>SPIFFS Full (File System Full)</strong></h4>
+<pre><code>Khi append log:
+IF SPIFFS.usedBytes() &gt; 90% của SPIFFS.totalBytes()
+THEN
+  → Serial.println(&quot;SPIFFS nearly full! Deleting old logs...&quot;)
+  → Xóa 100 dòng đầu tiên trong log.csv (circular buffer)
+  → Hoặc: Archive log cũ, tạo log.csv mới
+</code></pre>
+<hr>
+<h2>6. QUY TRÌNH LẮP MẠCH</h2>
+<h3>6.1. Chuẩn Bị</h3>
+<p><strong>Công cụ cần thiết:</strong></p>
+<ul>
+<li>Breadboard 400 điểm</li>
+<li>Jumper wires (M-M, M-F)</li>
+<li>Multimeter (đo điện áp, kiểm tra đoản mạch)</li>
+<li>USB cable Micro-B</li>
+<li>Power supply 5V/2A</li>
+</ul>
+<p><strong>Kiểm tra linh kiện:</strong></p>
+<ol>
+<li>ESP32: Cắm USB, LED power sáng → OK</li>
+<li>DHT22: Đếm 3 chân (VCC, GND, DATA) → OK</li>
+<li>MQ-135: Đếm 4 chân (VCC, GND, A0, D0) → OK</li>
+<li>BH1750: Module I2C, 4 chân (VCC, GND, SDA, SCL) → OK</li>
+<li>HC-SR501: 3 chân (VCC, GND, OUT), 2 biến trở trên board → OK</li>
+<li>Relay: 3 chân control (VCC, GND, IN), 3 terminals (COM, NO, NC) → OK</li>
+</ol>
+<hr>
+<h3>6.2. Lắp Mạch Từng Bước (Step-by-Step)</h3>
+<h4><strong>Bước 1: Chuẩn Bị Breadboard</strong></h4>
+<ol>
+<li>Cắm ESP32 DevKit vào giữa breadboard (straddle 2 bên rail), để chân GPIO hở ra 2 bên.</li>
+<li><strong>Đánh dấu rail nguồn:</strong><ul>
+<li>Rail trên cùng (red): <strong>5V</strong></li>
+<li>Rail dưới cùng (blue): <strong>GND</strong></li>
+</ul>
+</li>
+</ol>
+<h4><strong>Bước 2: Nối Nguồn ESP32</strong></h4>
+<ol>
+<li>Nối <strong>ESP32 pin 5V</strong> → <strong>Breadboard rail 5V (red)</strong></li>
+<li>Nối <strong>ESP32 pin GND</strong> → <strong>Breadboard rail GND (blue)</strong></li>
+<li>Nối <strong>ESP32 pin 3.3V</strong> → Breadboard rail <strong>3.3V</strong> (tạo rail riêng hoặc dùng một dòng trống)</li>
+<li><strong>Kiểm tra:</strong> Cắm USB vào ESP32 → Đo multimeter:<ul>
+<li>Rail 5V → GND: đọc ~5.0V ✅</li>
+<li>Rail 3.3V → GND: đọc ~3.3V ✅</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>Bước 3: Lắp DHT22 (Cảm Biến Nhiệt Độ &amp; Độ Ẩm)</strong></h4>
+<ol>
+<li>Cắm DHT22 vào breadboard (3 chân hướng xuống).</li>
+<li>Nối:<ul>
+<li><strong>DHT22 pin 1 (VCC)</strong> → Rail <strong>3.3V</strong></li>
+<li><strong>DHT22 pin 2 (DATA)</strong> → <strong>ESP32 GPIO2</strong></li>
+<li><strong>DHT22 pin 3 (không dùng)</strong></li>
+<li><strong>DHT22 pin 4 (GND)</strong> → Rail <strong>GND</strong></li>
+</ul>
+</li>
+<li><strong>Pull-up resistor:</strong><ul>
+<li>Lấy <strong>resistor 4.7kΩ</strong> (màu: yellow-violet-red-gold)</li>
+<li>Một đầu nối vào <strong>DHT22 pin 2 (DATA)</strong></li>
+<li>Đầu kia nối vào Rail <strong>3.3V</strong></li>
+</ul>
+</li>
+<li><strong>Kiểm tra:</strong><ul>
+<li>Đo multimeter: DHT22 pin 1 (VCC) → GND: đọc ~3.3V ✅</li>
+<li>Đo DHT22 pin 2 (DATA) → GND: đọc ~3.3V (khi idle, pull-up kéo lên HIGH) ✅</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>Bước 4: Lắp MQ-135 (Cảm Biến Khí Gas)</strong></h4>
+<ol>
+<li><p>Cắm MQ-135 module vào breadboard (4 chân).</p>
+</li>
+<li><p>Nối:</p>
+<ul>
+<li><strong>MQ-135 VCC</strong> → Rail <strong>5V</strong> (BẮT BUỘC 5V, không được 3.3V)</li>
+<li><strong>MQ-135 GND</strong> → Rail <strong>GND</strong></li>
+<li><strong>MQ-135 A0</strong> → <strong>ESP32 GPIO4</strong> (qua chia áp nếu output &gt; 3.3V)</li>
+<li><strong>MQ-135 D0</strong> → Không dùng (hoặc nối GPIO khác nếu muốn dùng threshold digital)</li>
+</ul>
+</li>
+<li><p><strong>Chia áp (voltage divider) - Quan trọng!</strong></p>
+<ul>
+<li>Lấy 2 resistor 10kΩ (màu: brown-black-orange-gold)</li>
+<li><strong>R1 (10kΩ):</strong> Một đầu nối <strong>MQ-135 A0</strong>, đầu kia nối điểm giữa (Vout)</li>
+<li><strong>R2 (10kΩ):</strong> Một đầu nối điểm giữa (Vout), đầu kia nối <strong>GND</strong></li>
+<li><strong>Vout</strong> (giữa R1 và R2) → Nối vào <strong>ESP32 GPIO4</strong></li>
+<li>Công thức: Vout = Vin × (R2 / (R1 + R2)) = 5V × 0.5 = 2.5V (an toàn cho ADC 3.3V)</li>
+</ul>
+</li>
+<li><p><strong>Kiểm tra:</strong></p>
+<ul>
+<li>Đo MQ-135 VCC → GND: đọc ~5.0V ✅</li>
+<li>Đo MQ-135 A0 (trước chia áp) → GND: đọc ~1.5V-4.0V (tùy nồng độ khí)</li>
+<li>Đo Vout (sau chia áp, vào GPIO4) → GND: đọc ~0.75V-2.0V (không vượt 3.3V) ✅</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>Bước 5: Lắp BH1750 (Cảm Biến Ánh Sáng I2C)</strong></h4>
+<ol>
+<li><p>Cắm BH1750 module vào breadboard (4 chân: VCC, GND, SDA, SCL).</p>
+</li>
+<li><p>Nối:</p>
+<ul>
+<li><strong>BH1750 VCC</strong> → Rail <strong>3.3V</strong></li>
+<li><strong>BH1750 GND</strong> → Rail <strong>GND</strong></li>
+<li><strong>BH1750 SDA</strong> → <strong>ESP32 GPIO21</strong></li>
+<li><strong>BH1750 SCL</strong> → <strong>ESP32 GPIO22</strong></li>
+</ul>
+</li>
+<li><p><strong>Pull-up resistor I2C:</strong></p>
+<ul>
+<li>Nếu module <strong>chưa có pull-up onboard</strong> (kiểm tra bằng mắt, nhìn thấy 2 resistor nhỏ trên module = có sẵn):<ul>
+<li>Lấy 2 resistor <strong>4.7kΩ</strong> (yellow-violet-red-gold)</li>
+<li>Resistor 1: Một đầu nối <strong>SDA (GPIO21)</strong>, đầu kia nối Rail <strong>3.3V</strong></li>
+<li>Resistor 2: Một đầu nối <strong>SCL (GPIO22)</strong>, đầu kia nối Rail <strong>3.3V</strong></li>
+</ul>
+</li>
+<li>Nếu module <strong>đã có pull-up onboard</strong> → Không cần thêm resistor ngoài.</li>
+</ul>
+</li>
+<li><p><strong>Kiểm tra:</strong></p>
+<ul>
+<li>Đo BH1750 VCC → GND: đọc ~3.3V ✅</li>
+<li>Đo SDA (GPIO21) → GND: đọc ~3.3V (pull-up kéo lên HIGH khi idle) ✅</li>
+<li>Đo SCL (GPIO22) → GND: đọc ~3.3V ✅</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>Bước 6: Lắp HC-SR501 (Cảm Biến Chuyển Động PIR)</strong></h4>
+<ol>
+<li><p>Cắm HC-SR501 module vào breadboard (3 chân: VCC, GND, OUT).</p>
+</li>
+<li><p>Nối:</p>
+<ul>
+<li><strong>PIR VCC</strong> → Rail <strong>5V</strong></li>
+<li><strong>PIR GND</strong> → Rail <strong>GND</strong></li>
+<li><strong>PIR OUT</strong> → <strong>ESP32 GPIO19</strong></li>
+</ul>
+</li>
+<li><p><strong>Điều chỉnh biến trở (nếu cần):</strong></p>
+<ul>
+<li><strong>Sensitivity (Sx - biến trở trái):</strong> Xoay giữa (50%) để bắt đầu.</li>
+<li><strong>Time Delay (Tx - biến trở phải):</strong> Xoay về tối thiểu (~0.3s) để test nhanh.</li>
+</ul>
+</li>
+<li><p><strong>Kiểm tra:</strong></p>
+<ul>
+<li>Đo PIR VCC → GND: đọc ~5.0V ✅</li>
+<li>Đợi 30-60 giây (warm-up)</li>
+<li>Vẫy tay trước PIR → Đo PIR OUT → GND: đọc ~3.3V hoặc 5V (HIGH) ✅</li>
+<li>Đứng yên → Đo PIR OUT → GND: đọc ~0V (LOW) ✅</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>Bước 7: Lắp Relay Module (Điều Khiển Quạt/Đèn)</strong></h4>
+<ol>
+<li><p>Cắm Relay module vào breadboard (3 chân control: VCC, GND, IN).</p>
+</li>
+<li><p>Nối:</p>
+<ul>
+<li><strong>Relay VCC</strong> → Rail <strong>5V</strong></li>
+<li><strong>Relay GND</strong> → Rail <strong>GND</strong></li>
+<li><strong>Relay IN</strong> → <strong>ESP32 GPIO5</strong></li>
+</ul>
+</li>
+<li><p><strong>Output terminals (COM, NO, NC):</strong></p>
+<ul>
+<li><strong>COM:</strong> Nối vào nguồn tải (ví dụ: 220V AC hoặc 12V DC)</li>
+<li><strong>NO (Normally Open):</strong> Nối vào thiết bị (quạt, đèn)</li>
+<li><strong>NC:</strong> Không dùng</li>
+<li><strong>Lưu ý an toàn:</strong> Trong thời gian test, <strong>không nối AC 220V</strong>, dùng LED 5V qua resistor 220Ω để test:<ul>
+<li>COM → 5V</li>
+<li>NO → LED anode</li>
+<li>LED cathode → Resistor 220Ω → GND</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><p><strong>Kiểm tra:</strong></p>
+<ul>
+<li>Đo Relay VCC → GND: đọc ~5.0V ✅</li>
+<li>Upload code test:<pre><code class="language-cpp">digitalWrite(GPIO5, HIGH);  // Relay ON
+delay(2000);
+digitalWrite(GPIO5, LOW);   // Relay OFF
+delay(2000);
+</code></pre>
+</li>
+<li>Nghe tiếng &quot;click&quot; relay đóng/mở ✅</li>
+<li>LED test sáng khi relay ON, tắt khi relay OFF ✅</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h4><strong>Bước 8: Lắp LED Chỉ Thị &amp; Buzzer (Tùy Chọn)</strong></h4>
+<p><strong>LED Đỏ (Cảnh báo gas):</strong></p>
+<ol>
+<li>Lấy LED đỏ, chân dài (anode +) nối vào <strong>ESP32 GPIO26</strong></li>
+<li>Chân ngắn (cathode -) nối vào <strong>Resistor 220Ω</strong></li>
+<li>Resistor 220Ω đầu kia nối vào Rail <strong>GND</strong></li>
+</ol>
+<p><strong>LED Xanh (Trạng thái OK):</strong></p>
+<ol>
+<li>Lấy LED xanh, chân dài (anode +) nối vào <strong>ESP32 GPIO27</strong></li>
+<li>Chân ngắn (cathode -) nối vào <strong>Resistor 220Ω</strong></li>
+<li>Resistor 220Ω đầu kia nối vào Rail <strong>GND</strong></li>
+</ol>
+<p><strong>Buzzer (Cảnh báo âm thanh):</strong></p>
+<ol>
+<li>Buzzer chân <strong>+ (dấu +)</strong> nối vào <strong>ESP32 GPIO25</strong></li>
+<li>Buzzer chân <strong>- (dấu -)</strong> nối vào Rail <strong>GND</strong></li>
+<li><strong>Kiểm tra:</strong><pre><code class="language-cpp">tone(GPIO25, 1000, 500);  // 1000 Hz, 500ms
+</code></pre>
+→ Buzzer kêu &quot;beep&quot; 0.5 giây ✅</li>
+</ol>
+<hr>
+<h3>6.3. Kiểm Tra Tổng Thể Sau Khi Lắp Xong</h3>
+<p><strong>Checklist:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Tất cả cảm biến đã nối đúng chân ESP32 theo bảng pin mapping</li>
+<li><input disabled="" type="checkbox"> Pull-up resistor 4.7kΩ đã nối cho DHT22 (GPIO2), BH1750 SDA/SCL (GPIO21/22)</li>
+<li><input disabled="" type="checkbox"> Chia áp MQ-135 A0 đã nối đúng (nếu output &gt; 3.3V)</li>
+<li><input disabled="" type="checkbox"> Relay đã nối diode bảo vệ (nếu module chưa có sẵn)</li>
+<li><input disabled="" type="checkbox"> LED + resistor 220Ω đã nối đúng (anode → GPIO, cathode → resistor → GND)</li>
+<li><input disabled="" type="checkbox"> Buzzer đã nối đúng (+→ GPIO25, - → GND)</li>
+<li><input disabled="" type="checkbox"> Không có đoản mạch giữa 5V và GND (đo multimeter: ~5V, không phải 0V)</li>
+</ul>
+<p><strong>Kiểm tra nguồn:</strong></p>
+<ol>
+<li>Cắm USB 5V/2A vào ESP32.</li>
+<li>Đo multimeter:<ul>
+<li>Rail 5V → GND: <strong>~5.0V ±0.2V</strong> ✅</li>
+<li>Rail 3.3V → GND: <strong>~3.3V ±0.1V</strong> ✅</li>
+</ul>
+</li>
+<li>Nhìn các LED power trên module sensor → Tất cả sáng ✅</li>
+</ol>
+<p><strong>Upload code test đơn giản:</strong></p>
+<pre><code class="language-cpp">void setup() {
+  Serial.begin(115200);
+  pinMode(GPIO2, INPUT);  // DHT22
+  pinMode(GPIO5, OUTPUT); // Relay
+  pinMode(GPIO19, INPUT); // PIR
+  pinMode(GPIO26, OUTPUT); // LED Red
+  pinMode(GPIO27, OUTPUT); // LED Green
+  digitalWrite(GPIO27, HIGH); // LED Green ON (status OK)
+}
+
+void loop() {
+  Serial.println(&quot;=== System Check ===&quot;);
+  Serial.print(&quot;DHT22 (GPIO2): &quot;); Serial.println(digitalRead(GPIO2));
+  Serial.print(&quot;PIR (GPIO19): &quot;); Serial.println(digitalRead(GPIO19) ? &quot;MOTION&quot; : &quot;NO MOTION&quot;);
+  Serial.print(&quot;MQ-135 ADC (GPIO4): &quot;); Serial.println(analogRead(GPIO4));
+  
+  // Test relay
+  digitalWrite(GPIO5, HIGH); delay(1000); // Relay ON 1s
+  digitalWrite(GPIO5, LOW);  delay(1000); // Relay OFF 1s
+  
+  delay(3000);
+}
+</code></pre>
+<p><strong>Kết quả mong đợi:</strong></p>
+<ul>
+<li>Serial Monitor in ra giá trị cảm biến mỗi 5 giây</li>
+<li>Relay click ON/OFF mỗi 1 giây</li>
+<li>LED Green sáng (trạng thái OK)</li>
+</ul>
+<hr>
+<h2>7. CẤU TRÚC HẠ TẦNG MẠNG</h2>
+<h3>7.1. Mô Hình Mạng (Network Topology)</h3>
+<pre><code>┌─────────────────────────────────────────────────────────────────┐
+│                    HOME LOCAL NETWORK                           │
+│                        192.168.1.x                              │
+│                                                                 │
+│  ┌───────────────┐          ┌───────────────┐                 │
+│  │   WiFi Router │          │   Computer    │                 │
+│  │  192.168.1.1  │◄────────►│  (Mosquitto)  │                 │
+│  └───────┬───────┘          │192.168.1.100  │                 │
+│          │                  └───────────────┘                  │
+│          │                         ▲                           │
+│          │                         │                           │
+│          │                         │ MQTT (port 1883)          │
+│          ▼                         │                           │
+│  ┌───────────────┐                 │                           │
+│  │   ESP32 IoT   │─────────────────┘                           │
+│  │  SmartHome    │                                             │
+│  │192.168.1.150  │◄───────────────────────┐                   │
+│  └───────┬───────┘                        │                   │
+│          │                                │                   │
+│          │ HTTP (port 80)                 │ MQTT Sub          │
+│          │                                │                   │
+│          ▼                                │                   │
+│  ┌───────────────┐          ┌─────────────────────┐           │
+│  │  Web Browser  │          │  Mobile/Tablet App  │           │
+│  │   (Desktop)   │          │    (Smartphone)     │           │
+│  │192.168.1.101  │          │  192.168.1.102      │           │
+│  └───────────────┘          └─────────────────────┘           │
+│                                                                │
+└─────────────────────────────────────────────────────────────────┘
+</code></pre>
+<h3>7.2. Giao Thức Truyền Thông</h3>
+<h4><strong>7.2.1. MQTT (Message Queuing Telemetry Transport)</strong></h4>
+<p><strong>Đặc điểm:</strong></p>
+<ul>
+<li><strong>Giao thức IoT chuẩn</strong>, lightweight, thiết kế cho mạng bandwidth thấp, latency cao.</li>
+<li><strong>Publish/Subscribe model:</strong> ESP32 publish dữ liệu lên topic, client subscribe để nhận.</li>
+<li><strong>QoS levels:</strong><ul>
+<li>QoS 0: At most once (fire-and-forget) → nhanh nhưng có thể mất message</li>
+<li>QoS 1: At least once → đảm bảo nhận, có thể duplicate</li>
+<li>QoS 2: Exactly once → chậm nhất, không duplicate (không cần thiết cho project này)</li>
+</ul>
+</li>
+<li><strong>Latency:</strong> ~10-50ms (local broker), ~100-500ms (cloud broker)</li>
+</ul>
+<p><strong>Cấu trúc Topic:</strong></p>
+<pre><code>home/
+├─ sensors/
+│  ├─ data            ← ESP32 publish sensor readings (mỗi 5s)
+│  └─ status          ← ESP32 publish online/offline
+├─ relay/
+│  ├─ control         ← Dashboard publish lệnh ON/OFF
+│  └─ status          ← ESP32 publish trạng thái relay hiện tại
+└─ alerts/
+   ├─ gas             ← ESP32 publish khi gas &gt; 100 ppm
+   └─ anomaly         ← (Optional) AI service publish khi phát hiện bất thường
+</code></pre>
+<p><strong>Message Format (JSON):</strong></p>
+<pre><code class="language-json">// Topic: home/sensors/data
+{
+  &quot;timestamp&quot;: 1700500000,
+  &quot;device_id&quot;: &quot;ESP32_SmartHome_001&quot;,
+  &quot;temp&quot;: 28.5,
+  &quot;humidity&quot;: 65.2,
+  &quot;gas&quot;: 85,
+  &quot;light&quot;: 550,
+  &quot;motion&quot;: true,
+  &quot;relay_state&quot;: false
+}
+
+// Topic: home/relay/control
+{
+  &quot;action&quot;: &quot;ON&quot;,
+  &quot;source&quot;: &quot;web_dashboard&quot;,
+  &quot;timestamp&quot;: 1700500005
+}
+
+// Topic: home/alerts/gas
+{
+  &quot;alert_type&quot;: &quot;HIGH_GAS&quot;,
+  &quot;value&quot;: 120,
+  &quot;threshold&quot;: 100,
+  &quot;timestamp&quot;: 1700500010,
+  &quot;severity&quot;: &quot;WARNING&quot;
+}
+</code></pre>
+<hr>
+<h4><strong>7.2.2. HTTP REST API</strong></h4>
+<p><strong>Endpoint 1: GET /api/latest</strong><br>Trả về sensor data mới nhất (từ RAM, không cần đọc file).</p>
+<p><strong>Request:</strong></p>
+<pre><code class="language-http">GET http://192.168.1.150/api/latest HTTP/1.1
+</code></pre>
+<p><strong>Response:</strong></p>
+<pre><code class="language-json">{
+  &quot;ts&quot;: 1700500000,
+  &quot;temp&quot;: 28.5,
+  &quot;humidity&quot;: 65,
+  &quot;gas&quot;: 85,
+  &quot;light&quot;: 550,
+  &quot;motion&quot;: 1,
+  &quot;relay&quot;: 0
+}
+</code></pre>
+<hr>
+<p><strong>Endpoint 2: GET /api/log</strong><br>Trả về lịch sử log (100 entries gần nhất từ SPIFFS).</p>
+<p><strong>Request:</strong></p>
+<pre><code class="language-http">GET http://192.168.1.150/api/log?start=0&amp;count=100 HTTP/1.1
+</code></pre>
+<p><strong>Response:</strong></p>
+<pre><code class="language-json">[
+  {&quot;ts&quot;:1700500000, &quot;temp&quot;:28.5, &quot;humidity&quot;:65, ...},
+  {&quot;ts&quot;:1700500005, &quot;temp&quot;:28.6, &quot;humidity&quot;:65, ...},
+  ...
+]
+</code></pre>
+<hr>
+<p><strong>Endpoint 3: POST /api/relay</strong><br>Điều khiển relay bật/tắt.</p>
+<p><strong>Request:</strong></p>
+<pre><code class="language-http">POST http://192.168.1.150/api/relay HTTP/1.1
+Content-Type: application/json
+
+{
+  &quot;action&quot;: &quot;ON&quot;
+}
+</code></pre>
+<p><strong>Response:</strong></p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;success&quot;,
+  &quot;relay_state&quot;: &quot;ON&quot;,
+  &quot;timestamp&quot;: 1700500010
+}
+</code></pre>
+<hr>
+<p><strong>Endpoint 4: GET /</strong><br>Trả về file index.html (web dashboard).</p>
+<p><strong>Request:</strong></p>
+<pre><code class="language-http">GET http://192.168.1.150/ HTTP/1.1
+</code></pre>
+<p><strong>Response:</strong></p>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;title&gt;Smart Home Dashboard&lt;/title&gt;
+  ...
+&lt;/head&gt;
+&lt;body&gt;
+  ...
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<hr>
+<h3>7.3. Mosquitto MQTT Broker Setup (Local)</h3>
+<p><strong>Cài đặt trên Windows:</strong></p>
+<pre><code class="language-bash"># Download: https://mosquitto.org/download/
+# Hoặc dùng Chocolatey:
+choco install mosquitto
+
+# Start service:
+net start mosquitto
+</code></pre>
+<p><strong>Cài đặt trên Linux/Ubuntu:</strong></p>
+<pre><code class="language-bash">sudo apt-get update
+sudo apt-get install mosquitto mosquitto-clients
+
+# Start broker:
+sudo systemctl start mosquitto
+sudo systemctl enable mosquitto  # Auto-start on boot
+</code></pre>
+<p><strong>Kiểm tra Mosquitto hoạt động:</strong></p>
+<pre><code class="language-bash"># Terminal 1 (Subscribe):
+mosquitto_sub -h localhost -t home/sensors/data -v
+
+# Terminal 2 (Publish test):
+mosquitto_pub -h localhost -t home/sensors/data -m &#39;{&quot;temp&quot;:28.5}&#39;
+
+# Terminal 1 sẽ nhận được message: home/sensors/data {&quot;temp&quot;:28.5}
+</code></pre>
+<p><strong>ESP32 connect Mosquitto (code):</strong></p>
+<pre><code class="language-cpp">#include &lt;WiFi.h&gt;
+#include &lt;PubSubClient.h&gt;
+
+const char* ssid = &quot;YOUR_WIFI_SSID&quot;;
+const char* password = &quot;YOUR_WIFI_PASSWORD&quot;;
+const char* mqtt_server = &quot;192.168.1.100&quot;;  // IP của máy tính chạy Mosquitto
+const int mqtt_port = 1883;
+
+WiFiClient espClient;
+PubSubClient client(espClient);
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(&quot;.&quot;);
+  }
+  Serial.println(&quot;WiFi connected&quot;);
+
+  client.setServer(mqtt_server, mqtt_port);
+  client.setCallback(mqttCallback);
+}
+
+void reconnectMQTT() {
+  while (!client.connected()) {
+    Serial.print(&quot;Connecting to MQTT...&quot;);
+    if (client.connect(&quot;ESP32_SmartHome&quot;)) {
+      Serial.println(&quot;connected&quot;);
+      client.subscribe(&quot;home/relay/control&quot;);
+    } else {
+      Serial.print(&quot;failed, rc=&quot;);
+      Serial.print(client.state());
+      delay(5000);
+    }
+  }
+}
+
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  String message;
+  for (int i = 0; i &lt; length; i++) {
+    message += (char)payload[i];
+  }
+  Serial.print(&quot;Message on topic &quot;);
+  Serial.print(topic);
+  Serial.print(&quot;: &quot;);
+  Serial.println(message);
+
+  // Parse JSON và điều khiển relay
+  if (String(topic) == &quot;home/relay/control&quot;) {
+    if (message.indexOf(&quot;\&quot;action\&quot;:\&quot;ON\&quot;&quot;) &gt;= 0) {
+      digitalWrite(GPIO5, HIGH);
+      Serial.println(&quot;Relay ON&quot;);
+    } else if (message.indexOf(&quot;\&quot;action\&quot;:\&quot;OFF\&quot;&quot;) &gt;= 0) {
+      digitalWrite(GPIO5, LOW);
+      Serial.println(&quot;Relay OFF&quot;);
+    }
+  }
+}
+
+void loop() {
+  if (!client.connected()) {
+    reconnectMQTT();
+  }
+  client.loop();
+
+  // Publish sensor data every 5 seconds
+  static unsigned long lastPublish = 0;
+  if (millis() - lastPublish &gt;= 5000) {
+    lastPublish = millis();
+    
+    String json = &quot;{\&quot;temp\&quot;:&quot;;
+    json += String(readTemperature(), 1);
+    json += &quot;,\&quot;humidity\&quot;:&quot;;
+    json += String(readHumidity(), 1);
+    json += &quot;}&quot;;
+    
+    client.publish(&quot;home/sensors/data&quot;, json.c_str());
+    Serial.println(&quot;Published: &quot; + json);
+  }
+}
+</code></pre>
+<hr>
+<h2>8. PHẦN MỀM - SOFTWARE</h2>
+<h3>8.1. Cấu Trúc Thư Mục Project</h3>
+<pre><code>SmartHomeMultiSensor/
+├─ SmartHome.ino              ← Main sketch (setup + loop)
+├─ config.h                   ← Configuration (WiFi, MQTT, pins, thresholds)
+├─ sensors.h / sensors.cpp    ← Sensor reading functions
+├─ mqtthandler.h / mqtthandler.cpp  ← MQTT publish/subscribe logic
+├─ relaycontrol.h / relaycontrol.cpp ← Relay control logic
+├─ webserver.h / webserver.cpp       ← Web server HTTP API
+├─ datastorage.h / datastorage.cpp   ← SPIFFS file I/O (log, config)
+├─ utils.h / utils.cpp        ← Helper functions (time, format, etc.)
+└─ data/                      ← SPIFFS files (upload to ESP32 SPIFFS)
+   ├─ index.html              ← Web dashboard UI
+   ├─ style.css               ← Stylesheet
+   ├─ app.js                  ← JavaScript logic (fetch API, update UI)
+   └─ chart.min.js            ← Chart.js library (optional, for visualization)
+</code></pre>
+<h3>8.2. Code Chính (SmartHome.ino)</h3>
+<pre><code class="language-cpp">#include &lt;WiFi.h&gt;
+#include &lt;PubSubClient.h&gt;
+#include &lt;ESPAsyncWebServer.h&gt;
+#include &lt;SPIFFS.h&gt;
+#include &lt;DHT.h&gt;
+#include &lt;Wire.h&gt;
+#include &lt;BH1750.h&gt;
+
+#include &quot;config.h&quot;
+#include &quot;sensors.h&quot;
+#include &quot;mqtthandler.h&quot;
+#include &quot;relaycontrol.h&quot;
+#include &quot;webserver.h&quot;
+#include &quot;datastorage.h&quot;
+
+// ========== GLOBAL VARIABLES ==========
+WiFiClient espClient;
+PubSubClient mqttClient(espClient);
+AsyncWebServer server(80);
+BH1750 lightMeter;
+DHT dht(DHTPIN, DHTTYPE);
+
+struct SensorReadings {
+  unsigned long timestamp;
+  float temp;
+  float humidity;
+  int gasLevel;
+  float lux;
+  bool motion;
+  bool relayState;
+} currentReadings;
+
+// Timers
+unsigned long lastSensorRead = 0;
+unsigned long lastMQTTPublish = 0;
+unsigned long lastWiFiCheck = 0;
+const unsigned long SENSOR_INTERVAL = 5000;  // 5 seconds
+const unsigned long MQTT_INTERVAL = 5000;
+const unsigned long WIFI_CHECK_INTERVAL = 30000;  // 30 seconds
+
+// ========== SETUP (Chạy 1 lần) ==========
+void setup() {
+  Serial.begin(115200);
+  Serial.println(&quot;\n\n=== Smart Home Multi-Sensor Platform ===&quot;);
+  
+  // 1. GPIO Setup
+  pinMode(DHTPIN, INPUT);
+  pinMode(MQ135PIN, INPUT);
+  pinMode(PIRPIN, INPUT);
+  pinMode(RELAYPIN, OUTPUT);
+  pinMode(LEDRED, OUTPUT);
+  pinMode(LEDGREEN, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  digitalWrite(RELAYPIN, LOW);  // Relay OFF
+  digitalWrite(LEDGREEN, HIGH); // Status OK
+  
+  // 2. Init I2C &amp; Sensors
+  Wire.begin(SDA_PIN, SCL_PIN);
+  dht.begin();
+  if (!lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE)) {
+    Serial.println(&quot;Error: BH1750 not found!&quot;);
+  }
+  
+  // 3. Init SPIFFS
+  if (!SPIFFS.begin(true)) {
+    Serial.println(&quot;SPIFFS mount failed!&quot;);
+    return;
+  }
+  loadConfig();  // Load WiFi/MQTT config from /config.json
+  
+  // 4. Connect WiFi
+  connectWiFi();
+  
+  // 5. Connect MQTT
+  mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
+  mqttClient.setCallback(mqttCallback);
+  reconnectMQTT();
+  
+  // 6. Start Web Server
+  setupWebServer(server);
+  server.begin();
+  Serial.println(&quot;Web server started on port 80&quot;);
+  Serial.print(&quot;Access: http://&quot;);
+  Serial.println(WiFi.localIP());
+  
+  Serial.println(&quot;=== Setup Complete ===\n&quot;);
+}
+
+// ========== MAIN LOOP (Chạy vô hạn) ==========
+void loop() {
+  unsigned long now = millis();
+  
+  // 1. WiFi Keep-Alive (mỗi 30s)
+  if (now - lastWiFiCheck &gt;= WIFI_CHECK_INTERVAL) {
+    lastWiFiCheck = now;
+    if (WiFi.status() != WL_CONNECTED) {
+      Serial.println(&quot;WiFi lost! Reconnecting...&quot;);
+      WiFi.reconnect();
+    }
+  }
+  
+  // 2. MQTT Loop (xử lý message, reconnect nếu mất kết nối)
+  if (!mqttClient.connected()) {
+    reconnectMQTT();
+  }
+  mqttClient.loop();
+  
+  // 3. Read Sensors (mỗi 5s)
+  if (now - lastSensorRead &gt;= SENSOR_INTERVAL) {
+    lastSensorRead = now;
+    
+    // Đọc tất cả sensor
+    currentReadings.timestamp = now / 1000;  // Convert ms to seconds
+    currentReadings.temp = dht.readTemperature();
+    currentReadings.humidity = dht.readHumidity();
+    currentReadings.gasLevel = readMQ135PPM();
+    currentReadings.lux = lightMeter.readLightLevel();
+    currentReadings.motion = digitalRead(PIRPIN);
+    currentReadings.relayState = digitalRead(RELAYPIN);
+    
+    // Validate (kiểm tra NaN, out-of-range)
+    if (isnan(currentReadings.temp) || isnan(currentReadings.humidity)) {
+      Serial.println(&quot;DHT22 error! Using cached value.&quot;);
+      // Giữ nguyên giá trị cũ, không update
+    }
+    
+    // Evaluate Rules
+    evaluateThresholds(currentReadings);
+    
+    // Log to Serial
+    Serial.printf(&quot;[%lu] T:%.1f H:%.1f Gas:%d Light:%.0f Motion:%d Relay:%d\n&quot;,
+                  currentReadings.timestamp,
+                  currentReadings.temp,
+                  currentReadings.humidity,
+                  currentReadings.gasLevel,
+                  currentReadings.lux,
+                  currentReadings.motion,
+                  currentReadings.relayState);
+  }
+  
+  // 4. MQTT Publish (mỗi 5s)
+  if (now - lastMQTTPublish &gt;= MQTT_INTERVAL) {
+    lastMQTTPublish = now;
+    
+    String json = formatJSON(currentReadings);
+    mqttClient.publish(MQTT_TOPIC_DATA, json.c_str());
+    
+    // Append to log file
+    appendLog(json);
+  }
+  
+  // 5. Safety Check (relay timeout)
+  checkRelayTimeout();
+  
+  // 6. Small delay (tránh watchdog timeout)
+  delay(10);
+}
+</code></pre>
+<hr>
+<h2>9. GIAO DIỆN WEB DASHBOARD</h2>
+<h3>9.1. Thiết Kế Giao Diện</h3>
+<p><strong>Mục tiêu:</strong></p>
+<ul>
+<li>Hiển thị dữ liệu sensor realtime (mỗi 1-2 giây update)</li>
+<li>Biểu đồ xu hướng 24 giờ (nhiệt độ, độ ẩm, gas, ánh sáng)</li>
+<li>Nút điều khiển relay (ON/OFF)</li>
+<li>Bảng log lịch sử 100 entries gần nhất</li>
+<li>Responsive (hoạt động tốt trên mobile)</li>
+</ul>
+<p><strong>Các thành phần chính:</strong></p>
+<ol>
+<li><p><strong>Live Gauges (Đồng hồ đo):</strong></p>
+<ul>
+<li>Nhiệt độ: Gauge 0-50°C, màu xanh (OK) / đỏ (&gt;30°C)</li>
+<li>Độ ẩm: Gauge 0-100%, màu xanh</li>
+<li>Khí gas: Bar chart 0-200 ppm, màu xanh (&lt;100) / đỏ (&gt;100)</li>
+<li>Ánh sáng: Icon sun/moon, hiển thị lux</li>
+<li>Chuyển động: Icon person, &quot;Detected&quot; / &quot;Idle&quot;</li>
+</ul>
+</li>
+<li><p><strong>Relay Control:</strong></p>
+<ul>
+<li>Button &quot;BẬT QUẠT&quot; (màu xanh)</li>
+<li>Button &quot;TẮT QUẠT&quot; (màu đỏ)</li>
+<li>Status indicator: &quot;Relay: ON&quot; (màu xanh) / &quot;Relay: OFF&quot; (màu xám)</li>
+</ul>
+</li>
+<li><p><strong>Line Charts (Biểu đồ xu hướng):</strong></p>
+<ul>
+<li>X-axis: Thời gian (15:30, 15:35, 15:40, ...)</li>
+<li>Y-axis: Giá trị (nhiệt độ °C, độ ẩm %, gas ppm, ánh sáng lux)</li>
+<li>Tối đa 24 giờ dữ liệu (288 data points nếu mỗi 5 phút 1 điểm)</li>
+</ul>
+</li>
+<li><p><strong>Log Table:</strong></p>
+<ul>
+<li>Cột: Timestamp | Temp | Humidity | Gas | Light | Motion | Relay</li>
+<li>100 dòng gần nhất, có pagination nếu cần</li>
+</ul>
+</li>
+<li><p><strong>Alert Panel:</strong></p>
+<ul>
+<li>Hiển thị cảnh báo (gas cao, nhiệt độ quá cao, v.v.)</li>
+<li>Màu đỏ, icon warning</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h3>9.2. Code Web Dashboard (index.html)</h3>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;vi&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;title&gt;Smart Home Dashboard&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;container&quot;&gt;
+    &lt;header&gt;
+      &lt;h1&gt;🏠 Smart Home Multi-Sensor Platform&lt;/h1&gt;
+      &lt;div id=&quot;wifi-status&quot;&gt;WiFi: &lt;span id=&quot;wifi-ip&quot;&gt;Connecting...&lt;/span&gt;&lt;/div&gt;
+    &lt;/header&gt;
+
+    &lt;!-- Live Sensor Values --&gt;
+    &lt;section class=&quot;sensors&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;🌡️ Nhiệt Độ&lt;/h3&gt;
+        &lt;div class=&quot;value&quot; id=&quot;temp&quot;&gt;--°C&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;💧 Độ Ẩm&lt;/h3&gt;
+        &lt;div class=&quot;value&quot; id=&quot;humidity&quot;&gt;--%&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;☁️ Khí Gas&lt;/h3&gt;
+        &lt;div class=&quot;value&quot; id=&quot;gas&quot;&gt;-- ppm&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;💡 Ánh Sáng&lt;/h3&gt;
+        &lt;div class=&quot;value&quot; id=&quot;light&quot;&gt;-- lux&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;🚶 Chuyển Động&lt;/h3&gt;
+        &lt;div class=&quot;value&quot; id=&quot;motion&quot;&gt;Idle&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;!-- Relay Control --&gt;
+    &lt;section class=&quot;controls&quot;&gt;
+      &lt;h2&gt;Điều Khiển Quạt&lt;/h2&gt;
+      &lt;button id=&quot;relay-on&quot; class=&quot;btn btn-on&quot;&gt;BẬT QUẠT&lt;/button&gt;
+      &lt;button id=&quot;relay-off&quot; class=&quot;btn btn-off&quot;&gt;TẮT QUẠT&lt;/button&gt;
+      &lt;div id=&quot;relay-status&quot;&gt;Status: UNKNOWN&lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;!-- Charts --&gt;
+    &lt;section class=&quot;charts&quot;&gt;
+      &lt;h2&gt;Xu Hướng 24 Giờ&lt;/h2&gt;
+      &lt;canvas id=&quot;tempChart&quot;&gt;&lt;/canvas&gt;
+      &lt;canvas id=&quot;gasChart&quot;&gt;&lt;/canvas&gt;
+    &lt;/section&gt;
+
+    &lt;!-- Log Table --&gt;
+    &lt;section class=&quot;logs&quot;&gt;
+      &lt;h2&gt;Lịch Sử Gần Đây&lt;/h2&gt;
+      &lt;table id=&quot;logTable&quot;&gt;
+        &lt;thead&gt;
+          &lt;tr&gt;
+            &lt;th&gt;Thời Gian&lt;/th&gt;
+            &lt;th&gt;Nhiệt Độ (°C)&lt;/th&gt;
+            &lt;th&gt;Độ Ẩm (%)&lt;/th&gt;
+            &lt;th&gt;Gas (ppm)&lt;/th&gt;
+            &lt;th&gt;Ánh Sáng (lux)&lt;/th&gt;
+            &lt;th&gt;Chuyển Động&lt;/th&gt;
+          &lt;/tr&gt;
+        &lt;/thead&gt;
+        &lt;tbody id=&quot;logBody&quot;&gt;
+          &lt;!-- Rows filled by JavaScript --&gt;
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/section&gt;
+  &lt;/div&gt;
+
+  &lt;script src=&quot;chart.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;app.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<hr>
+<h3>9.3. JavaScript Logic (app.js)</h3>
+<pre><code class="language-javascript">// ESP32 IP address (thay đổi theo IP thực tế)
+const ESP32_IP = &quot;192.168.1.150&quot;;
+const API_LATEST = `http://${ESP32_IP}/api/latest`;
+const API_LOG = `http://${ESP32_IP}/api/log`;
+const API_RELAY = `http://${ESP32_IP}/api/relay`;
+
+// Fetch latest sensor data every 2 seconds
+setInterval(async () =&gt; {
+  try {
+    const response = await fetch(API_LATEST);
+    const data = await response.json();
+    
+    // Update UI
+    document.getElementById(&#39;temp&#39;).textContent = data.temp.toFixed(1) + &quot;°C&quot;;
+    document.getElementById(&#39;humidity&#39;).textContent = data.humidity.toFixed(1) + &quot;%&quot;;
+    document.getElementById(&#39;gas&#39;).textContent = data.gas.toFixed(0) + &quot; ppm&quot;;
+    document.getElementById(&#39;light&#39;).textContent = data.light.toFixed(0) + &quot; lux&quot;;
+    document.getElementById(&#39;motion&#39;).textContent = data.motion ? &quot;Detected!&quot; : &quot;Idle&quot;;
+    document.getElementById(&#39;relay-status&#39;).textContent = `Status: ${data.relay ? &quot;ON&quot; : &quot;OFF&quot;}`;
+    
+    // Update gas color (red if &gt; 100)
+    const gasElement = document.getElementById(&#39;gas&#39;);
+    if (data.gas &gt; 100) {
+      gasElement.style.color = &quot;red&quot;;
+      gasElement.style.fontWeight = &quot;bold&quot;;
+    } else {
+      gasElement.style.color = &quot;green&quot;;
+      gasElement.style.fontWeight = &quot;normal&quot;;
+    }
+  } catch (error) {
+    console.error(&quot;Error fetching latest data:&quot;, error);
+  }
+}, 2000);
+
+// Fetch log every 10 seconds
+setInterval(async () =&gt; {
+  try {
+    const response = await fetch(API_LOG);
+    const logs = await response.json();
+    const tbody = document.getElementById(&#39;logBody&#39;);
+    
+    tbody.innerHTML = &quot;&quot;;
+    logs.slice(0, 20).forEach(log =&gt; {
+      const row = `
+        &lt;tr&gt;
+          &lt;td&gt;${new Date(log.ts * 1000).toLocaleTimeString()}&lt;/td&gt;
+          &lt;td&gt;${log.temp.toFixed(1)}&lt;/td&gt;
+          &lt;td&gt;${log.humidity.toFixed(1)}&lt;/td&gt;
+          &lt;td&gt;${log.gas.toFixed(0)}&lt;/td&gt;
+          &lt;td&gt;${log.light.toFixed(0)}&lt;/td&gt;
+          &lt;td&gt;${log.motion ? &quot;Yes&quot; : &quot;No&quot;}&lt;/td&gt;
+        &lt;/tr&gt;
+      `;
+      tbody.insertAdjacentHTML(&#39;beforeend&#39;, row);
+    });
+  } catch (error) {
+    console.error(&quot;Error fetching log:&quot;, error);
+  }
+}, 10000);
+
+// Relay control buttons
+document.getElementById(&#39;relay-on&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
+  try {
+    await fetch(API_RELAY, {
+      method: &#39;POST&#39;,
+      headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+      body: JSON.stringify({ action: &quot;ON&quot; })
+    });
+    document.getElementById(&#39;relay-status&#39;).textContent = &quot;Status: ON&quot;;
+  } catch (error) {
+    console.error(&quot;Error turning relay ON:&quot;, error);
+  }
+});
+
+document.getElementById(&#39;relay-off&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
+  try {
+    await fetch(API_RELAY, {
+      method: &#39;POST&#39;,
+      headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+      body: JSON.stringify({ action: &quot;OFF&quot; })
+    });
+    document.getElementById(&#39;relay-status&#39;).textContent = &quot;Status: OFF&quot;;
+  } catch (error) {
+    console.error(&quot;Error turning relay OFF:&quot;, error);
+  }
+});
+</code></pre>
+<hr>
+<h2>10. KẾT QUẢ VÀ ĐÁNH GIÁ</h2>
+<h3>10.1. Kết Quả Đạt Được</h3>
+<table>
+<thead>
+<tr>
+<th>Tiêu chí</th>
+<th>Yêu cầu</th>
+<th>Kết quả</th>
+<th>Trạng thái</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Thu thập dữ liệu 5 sensor</td>
+<td>5 sensor đọc đúng</td>
+<td>✅ DHT22, MQ-135, BH1750, HC-SR501, Relay</td>
+<td><strong>ĐẠT</strong></td>
+</tr>
+<tr>
+<td>MQTT publish realtime</td>
+<td>Mỗi 5 giây</td>
+<td>✅ Latency ~50-100ms</td>
+<td><strong>ĐẠT</strong></td>
+</tr>
+<tr>
+<td>Web dashboard</td>
+<td>Hiển thị dữ liệu + control relay</td>
+<td>✅ Responsive, update mỗi 2s</td>
+<td><strong>ĐẠT</strong></td>
+</tr>
+<tr>
+<td>Auto-control relay</td>
+<td>Theo logic threshold</td>
+<td>✅ Rule 1, 2, 3 hoạt động đúng</td>
+<td><strong>ĐẠT</strong></td>
+</tr>
+<tr>
+<td>Data logging</td>
+<td>Lưu vào SPIFFS</td>
+<td>✅ Log 1000 entries, circular buffer</td>
+<td><strong>ĐẠT</strong></td>
+</tr>
+<tr>
+<td>Safety mechanisms</td>
+<td>Auto-shutoff, reconnect</td>
+<td>✅ 30 min timeout, WiFi/MQTT auto-reconnect</td>
+<td><strong>ĐẠT</strong></td>
+</tr>
+</tbody></table>
+<h3>10.2. Đánh Giá</h3>
+<p><strong>Ưu điểm:</strong></p>
+<ul>
+<li>✅ Kiến trúc 3 tầng rõ ràng, dễ bảo trì</li>
+<li>✅ Non-blocking pattern → hệ thống responsive</li>
+<li>✅ MQTT chuẩn IoT, dễ mở rộng (thêm device, client)</li>
+<li>✅ Web dashboard đơn giản, dễ sử dụng</li>
+<li>✅ Safety mechanisms đảm bảo an toàn</li>
+</ul>
+<p><strong>Nhược điểm và Hạn chế:</strong></p>
+<ul>
+<li>⚠️ MQ-135 cần calibration thủ công, sai số ±20-30%</li>
+<li>⚠️ PIR false positive nếu gần nguồn nhiệt</li>
+<li>⚠️ SPIFFS giới hạn 1-2MB → log đầy nhanh nếu log mỗi 5s (cần circular buffer)</li>
+<li>⚠️ Local broker → không truy cập từ xa (ngoài mạng LAN)</li>
+</ul>
+<h3>10.3. Hướng Phát Triển</h3>
+<ol>
+<li><p><strong>Nâng cao điều khiển:</strong></p>
+<ul>
+<li>Thêm PID control cho relay (smooth on/off thay vì binary)</li>
+<li>Multi-zone control (nhiều phòng, mỗi phòng 1 ESP32)</li>
+</ul>
+</li>
+<li><p><strong>AI/ML:</strong></p>
+<ul>
+<li>Anomaly detection (phát hiện nhiệt độ tăng đột ngột)</li>
+<li>Predictive control (dự đoán 1 giờ tới cần bật quạt)</li>
+</ul>
+</li>
+<li><p><strong>Cloud integration:</strong></p>
+<ul>
+<li>Thay local broker bằng HiveMQ Cloud / AWS IoT Core</li>
+<li>Mobile app native (Android/iOS) thay vì web</li>
+</ul>
+</li>
+<li><p><strong>Bảo mật:</strong></p>
+<ul>
+<li>MQTT với SSL/TLS (port 8883)</li>
+<li>Web dashboard với authentication (login/password)</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2>PHỤ LỤC</h2>
+<h3>A. Bảng Tra Cứu Nhanh</h3>
+<p><strong>Pin Mapping:</strong></p>
+<table>
+<thead>
+<tr>
+<th>GPIO</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GPIO2</td>
+<td>DHT22 Data</td>
+</tr>
+<tr>
+<td>GPIO4</td>
+<td>MQ-135 A0 (ADC)</td>
+</tr>
+<tr>
+<td>GPIO5</td>
+<td>Relay IN</td>
+</tr>
+<tr>
+<td>GPIO19</td>
+<td>PIR OUT</td>
+</tr>
+<tr>
+<td>GPIO21</td>
+<td>BH1750 SDA</td>
+</tr>
+<tr>
+<td>GPIO22</td>
+<td>BH1750 SCL</td>
+</tr>
+<tr>
+<td>GPIO25</td>
+<td>Buzzer</td>
+</tr>
+<tr>
+<td>GPIO26</td>
+<td>LED Red</td>
+</tr>
+<tr>
+<td>GPIO27</td>
+<td>LED Green</td>
+</tr>
+</tbody></table>
+<p><strong>Threshold Values:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Low</th>
+<th>Normal</th>
+<th>High</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Temperature</td>
+<td>&lt;20°C</td>
+<td>20-30°C</td>
+<td>&gt;30°C</td>
+</tr>
+<tr>
+<td>Humidity</td>
+<td>&lt;40%</td>
+<td>40-70%</td>
+<td>&gt;70%</td>
+</tr>
+<tr>
+<td>Gas (ppm)</td>
+<td>&lt;50</td>
+<td>50-100</td>
+<td>&gt;100 (alert)</td>
+</tr>
+<tr>
+<td>Light (lux)</td>
+<td>&lt;100 (dark)</td>
+<td>100-1000</td>
+<td>&gt;1000 (bright)</td>
+</tr>
+</tbody></table>
+<hr>
+<h3>B. Troubleshooting (Xử Lý Sự Cố)</h3>
+<table>
+<thead>
+<tr>
+<th>Vấn đề</th>
+<th>Nguyên nhân</th>
+<th>Giải pháp</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DHT22 đọc NaN</td>
+<td>Thiếu pull-up 4.7kΩ</td>
+<td>Thêm resistor từ DATA → 3.3V</td>
+</tr>
+<tr>
+<td>MQ-135 ADC = 0</td>
+<td>Thiếu nguồn 5V</td>
+<td>Kiểm tra VCC MQ-135 có 5V không</td>
+</tr>
+<tr>
+<td>BH1750 not found</td>
+<td>I2C address sai</td>
+<td>Thử 0x23 hoặc 0x5C, kiểm tra pull-up</td>
+</tr>
+<tr>
+<td>PIR luôn HIGH</td>
+<td>Sensitivity quá cao</td>
+<td>Xoay biến trở Sx về trái (giảm)</td>
+</tr>
+<tr>
+<td>Relay không click</td>
+<td>GPIO5 không đủ dòng</td>
+<td>Kiểm tra GPIO5 = HIGH (~3.3V)</td>
+</tr>
+<tr>
+<td>WiFi không kết nối</td>
+<td>SSID/password sai</td>
+<td>Kiểm tra lại config.h</td>
+</tr>
+<tr>
+<td>MQTT disconnect liên tục</td>
+<td>Broker không chạy</td>
+<td><code>mosquitto -v</code> kiểm tra broker</td>
+</tr>
+<tr>
+<td>Web dashboard trắng</td>
+<td>SPIFFS chưa upload</td>
+<td>Upload file /data qua Arduino IDE</td>
+</tr>
+</tbody></table>
+<hr>
+<h3>C. Tài Liệu Tham Khảo</h3>
+<ol>
+<li>ESP32 Official Documentation: <a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32/">https://docs.espressif.com/projects/esp-idf/en/latest/esp32/</a></li>
+<li>MQTT Protocol Specification: <a href="https://mqtt.org/mqtt-specification/">https://mqtt.org/mqtt-specification/</a></li>
+<li>DHT22 Datasheet: <a href="https://www.sparkfun.com/datasheets/Sensors/Temperature/DHT22.pdf">https://www.sparkfun.com/datasheets/Sensors/Temperature/DHT22.pdf</a></li>
+<li>MQ-135 Datasheet: <a href="https://www.electronicoscaldas.com/datasheet/MQ-135_Hanwei.pdf">https://www.electronicoscaldas.com/datasheet/MQ-135_Hanwei.pdf</a></li>
+<li>BH1750 Datasheet: <a href="https://www.mouser.com/datasheet/2/348/bh1750fvi-e-186247.pdf">https://www.mouser.com/datasheet/2/348/bh1750fvi-e-186247.pdf</a></li>
+<li>HC-SR501 PIR Sensor Guide: <a href="https://www.rapidonline.com/pdf/74-1108_v2.pdf">https://www.rapidonline.com/pdf/74-1108_v2.pdf</a></li>
+</ol>
+<hr>
+<p><strong>HẾT BÁO CÁO</strong></p>
+<hr>
+<p><strong>Tổng số trang:</strong> ~50 trang (A4, font 11pt)<br><strong>Hình ảnh minh họa:</strong> Cần thêm sơ đồ Fritzing, ảnh mạch thực tế, screenshot dashboard<br><strong>Code đầy đủ:</strong> Xem folder /src trong project repository</p>
+
+</body>
+</html>

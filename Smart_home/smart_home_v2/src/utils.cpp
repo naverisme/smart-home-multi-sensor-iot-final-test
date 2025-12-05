@@ -4,7 +4,9 @@
 #include <ArduinoJson.h>
 #include <time.h>
 
-// ========== TIME FUNCTIONS ==========
+// ========== HAM LAM VIEC VOI THOI GIAN ==========
+// Chuc nang: lay thoi gian unix, tra ve chuoi thoi gian hien tai,
+// va tao chuoi thong tin uptime (khong dau tieng Viet)
 unsigned long getUnixTime() {
   time_t now;
   time(&now);
@@ -20,19 +22,21 @@ String getTimeString() {
 }
 
 String getUptimeString() {
+  // Tra ve dang: "<so> ngay <so> gio <so> phut <so> giay" (khong dau)
   unsigned long uptime = millis() - gState.bootTime;
   unsigned long seconds = uptime / 1000;
   unsigned long minutes = seconds / 60;
   unsigned long hours = minutes / 60;
   unsigned long days = hours / 24;
   
-  return String(days) + "d " + 
-         String(hours % 24) + "h " + 
-         String(minutes % 60) + "m " + 
-         String(seconds % 60) + "s";
+  return String(days) + " ngay " + 
+         String(hours % 24) + " gio " + 
+         String(minutes % 60) + " phut " + 
+         String(seconds % 60) + " giay";
 }
 
-// ========== JSON FORMATTING ==========
+// ========== DINH DANG JSON CHO CAM BIEN VA RELAY ==========
+// Chuc nang: tao chuoi JSON tu thong tin sensor va trang thai relay
 String formatSensorJSON(const SensorReadings& readings) {
   StaticJsonDocument<256> doc;
   
@@ -42,7 +46,8 @@ String formatSensorJSON(const SensorReadings& readings) {
   doc["gas"] = readings.gasLevel;
   doc["light"] = round(readings.light);
   doc["motion"] = readings.motion;
-  doc["relay"] = readings.relayState ? "ON" : "OFF";
+  // Thay doi noi dung trang thai relay sang tieng Viet khong dau (BAT/TAT)
+  doc["relay"] = readings.relayState ? "BAT" : "TAT";
   
   String json;
   serializeJson(doc, json);
@@ -51,7 +56,8 @@ String formatSensorJSON(const SensorReadings& readings) {
 
 String formatRelayJSON(bool state) {
   StaticJsonDocument<64> doc;
-  doc["relay"] = state ? "ON" : "OFF";
+  // Tra ve "relay":"BAT" neu bat, "relay":"TAT" neu tat
+  doc["relay"] = state ? "BAT" : "TAT";
   doc["timestamp"] = getUnixTime();
   
   String json;
@@ -71,7 +77,8 @@ String formatAlertJSON(const char* type, float value) {
   return json;
 }
 
-// ========== VALIDATION ==========
+// ========== HAM KIEM TRA GIA TRI CAM BIEN ==========
+// Chuc nang: tinh hop le cua nhiet do, do am, khi gas, anh sang
 bool isValidTemperature(float temp) {
   return !isnan(temp) && temp >= TEMP_MIN && temp <= TEMP_MAX;
 }
@@ -88,7 +95,8 @@ bool isValidLightLevel(float lux) {
   return !isnan(lux) && lux >= LIGHT_MIN && lux <= LIGHT_MAX;
 }
 
-// ========== LED CONTROL ==========
+// ========== DIEU KHIEN LED ==========
+// Chuc nang: nhay led va dat trang thai led tinh trang (OK/LOI)
 void blinkLED(int pin, int times, int delayMs) {
   for (int i = 0; i < times; i++) {
     digitalWrite(pin, HIGH);
@@ -108,7 +116,8 @@ void setStatusLED(bool ok) {
   }
 }
 
-// ========== STRING HELPERS ==========
+// ========== HAM XU LY CHUOI ==========
+// Chuc nang: ma hoa URL va Base64 (su dung cho auth HTTP)
 String urlEncode(const String& str) {
   String encoded = "";
   char c;
