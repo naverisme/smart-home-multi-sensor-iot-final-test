@@ -1,3 +1,27 @@
+/*
+  File: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/storage_handler.cpp
+
+  Mo ta: Xu ly luu tru tren SPIFFS cho he thong Smart Home.
+         Chuc nang chinh: khoi tao SPIFFS, tai/luu cau hinh (config.json),
+         ghi/doc log cam bien (sensor.log), va luu/quan ly buffer du lieu offline.
+
+  Cau truc file:
+    - Include: cac thu vien va header can thiet (SPIFFS, ArduinoJson, config, logger, ...)
+    - Ham initStorage(): Khoi tao va mount SPIFFS, in thong tin bo nho
+    - Ham loadConfig(): Doc file config.json tu SPIFFS va gan vao cau hinh toan cuc (gConfig)
+    - Ham saveConfig(): Xuat cau hinh hien tai ra config.json tren SPIFFS
+    - Ham printConfig(): In cau hinh len Serial de kiem tra
+    - Ham appendSensorLog(): Them mot dong log cam bien vao sensor.log
+    - Ham readLastLogs(): Doc cac dong log cuoi cung tu sensor.log (tra ve JSON array)
+    - Ham bufferOfflineData(): Luu tam du lieu offline vao file buffer
+    - Ham hasOfflineBuffer(): Kiem tra xem file buffer co ton tai hay khong
+    - Ham readOfflineBuffer(): Doc noi dung cua file buffer
+    - Ham clearOfflineBuffer(): Xoa file buffer offline neu ton tai
+    - Ham getBufferSize(): Tra ve kich thuoc file buffer (byte)
+
+  Ghi chu: Tat ca comment va thong diep in ra tren Serial duoc viet bang tieng Viet khong dau.
+*/
+
 #include "storage_handler.h"
 #include "system_state.h"
 #include "config.h"

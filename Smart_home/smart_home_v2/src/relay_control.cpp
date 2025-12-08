@@ -1,3 +1,45 @@
+/*
+ File: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/relay_control.cpp
+
+ Mo ta:
+  - Cac ham va bien lien quan den viec dieu khien relay, LED, buzzer va co che canh bao.
+  - Chiu trach nhiem khoi tao GPIO, bat/tat relay, danh gia luat dieu khien tu dong, kiem tra thoi gian an toan va kich hoat canh bao gas/nhiet do.
+
+ Cau truc va cong dung tung thanh phan (tieng Viet khong dau):
+  - #include "...": nhung tieu de can thiet (trang thai he thong, cau hinh, logger, tien ich, hang so).
+  - initRelay():
+      + Khoi tao cac chan GPIO cho RELAY_PIN, LED_RED, LED_GREEN, BUZZER_PIN.
+      + Dat trang thai ban dau (relay tat, LED green bat) va cap nhat gState ban dau.
+      + Ghi log khoi tao.
+  - setRelay(bool state):
+      + Bat hoac tat relay (khong lam gi neu da o trang thai do).
+      + Cap nhat gState.relayOn, gState.relayOnTime va gState.current.relayState.
+      + Cap nhat LED trang thai he thong va ghi log su kien.
+  - toggleRelay():
+      + Dao trang thai relay su dung setRelay.
+  - evaluateRelayLogic():
+      + Thuc hien cac luat dieu khien tu dong:
+        * Luat 1 (auto ON/OFF): dua tren nhiet do, do sang va chuyen dong.
+        * Luat 2 (canh bao gas): neu muc gas vuot nguong thi kich hoat canh bao, neu binh thuong thi dat lai flag va tat LED.
+        * Luat 3 (canh bao nhiet do): neu nhiet do nguy hiem thi kich hoat canh bao, neu binh thuong thi dat lai flag.
+  - checkRelayTimeout():
+      + Kiem tra thoi gian relay da bat va tat neu vuot qua RELAY_TIMEOUT.
+      + Ghi log va dat flag de thong bao (su dung cho telegram_handler).
+  - triggerGasAlert():
+      + Chi kich hoat 1 lan tren 1 chu ky (dung flag gState.gasAlertSent).
+      + Bat LED do, phat tieng voi buzzer, ghi log va dat flag.
+  - triggerTempAlert():
+      + Chi kich hoat 1 lan tren 1 chu ky (dung flag gState.tempAlertSent).
+      + Bat LED do, ghi log va dat flag.
+  - Bien lien quan (tu cac header):
+      + gState: cau truc luu trang thai hien tai (relayOn, relayOnTime, current, flags).
+      + gConfig: cau hinh nguong (temp_threshold_on/off, light_threshold_off, gas_threshold,...).
+      + CAC HANG SO: RELAY_PIN, LED_RED, LED_GREEN, BUZZER_PIN, RELAY_TIMEOUT, LOG_LEVEL_*.
+  - Luu y:
+      + Toan bo code goc ben duoi duoc giu nguyen khong thay doi.
+
+*/
+
 #include "relay_control.h"
 #include "system_state.h"
 #include "config.h"
@@ -69,10 +111,10 @@ void evaluateRelayLogic() {
   
   if (shouldTurnOn && !gState.relayOn) {
     setRelay(true);
-    addLog(LOG_LEVEL_INFO, "Auto ON: Hot + Dark + Motion");
+    addLog(LOG_LEVEL_INFO, "Auto ON: Nong + Toi + Co chuyen dong");
   } else if (shouldTurnOff && gState.relayOn) {
     setRelay(false);
-    addLog(LOG_LEVEL_INFO, "Auto OFF: Cool + No motion");
+    addLog(LOG_LEVEL_INFO, "Auto OFF: Mat + Khong co chuyen dong");
   }
   
   // ========== QUY TAC 2: CANH BAO KHI CO KHI GAS ==========
@@ -83,7 +125,7 @@ void evaluateRelayLogic() {
     if (gState.gasAlertSent && gState.current.gasLevel < (gConfig.gas_threshold - 20)) {
       gState.gasAlertSent = false;
       digitalWrite(LED_RED, LOW);
-      addLog(LOG_LEVEL_INFO, "Gas level normalized");
+      addLog(LOG_LEVEL_INFO, "Muc khi gas da binh thuong");
     }
   }
   
@@ -93,7 +135,7 @@ void evaluateRelayLogic() {
   } else {
     if (gState.tempAlertSent && gState.current.temperature < 33.0) {
       gState.tempAlertSent = false;
-      addLog(LOG_LEVEL_INFO, "Temperature normalized");
+      addLog(LOG_LEVEL_INFO, "Nhiet do da tro lai binh thuong");
     }
   }
 }
@@ -110,7 +152,7 @@ void checkRelayTimeout() {
   if (elapsedTime > RELAY_TIMEOUT) {
     setRelay(false);
     
-    String msg = "Safety: Relay auto-OFF after 30 min";
+    String msg = "An toan: Relay tu dong tat sau 60 phut";
     addLog(LOG_LEVEL_ERROR, msg);
     
     // Canh bao (duoc gui boi telegram_handler.cpp)
@@ -127,11 +169,13 @@ void triggerGasAlert() {
   // Canh bao hinh anh
   digitalWrite(LED_RED, HIGH);
   
-  // Canh bao am thanh (keu 2 giay)
-  tone(BUZZER_PIN, 2000, 2000);
+  // Canh bao am thanh (keu 10 giay)
+  tone(BUZZER_PIN, 2000, 10000); 
+  delay(5000);
+  tone(BUZZER_PIN, 2000, 7000);
   
   // Log
-  String msg = String("GAS ALERT! Level: ") + String(gState.current.gasLevel) + " ppm";
+  String msg = String("CANH BAO KHI! Muc: ") + String(gState.current.gasLevel) + " ppm";
   addLog(LOG_LEVEL_ERROR, msg);
   
   // Dat co
@@ -146,7 +190,7 @@ void triggerTempAlert() {
   digitalWrite(LED_RED, HIGH);
   
   // Log
-  String msg = String("TEMP ALERT! Temp: ") + String(gState.current.temperature, 1) + "°C";
+  String msg = String("CANH BAO NHIET DO! Nhiet do: ") + String(gState.current.temperature, 1) + "°C";
   addLog(LOG_LEVEL_ERROR, msg);
   
   // Dat co

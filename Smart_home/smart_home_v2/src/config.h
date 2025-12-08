@@ -1,3 +1,27 @@
+/*
+ FILE: config.h
+ MO TA: Cau hinh toan bo cho thiet bi SmartHome (pin, nguong, thoi gian, ket noi, thong tin dich vu)
+ CAU TRUC FILE (cac phan, viet khong dau):
+    - THONG TIN THIET BI: Device ID va firmware version
+    - DINH NGHIA CHAN: Cau hinh cac chan GPIO va ADC cho cam bien/thiết bi
+    - CAU HINH DHT22: Loai cam bien DHT
+    - KHOANG THOI GIAN: Thoi gian lay du lieu / publish / ghi Firebase / kiem tra WiFi (ms)
+    - NGUONG: Gia tri nguong cho dieu khien va canh bao (nhiet do, do am, khi, anh sang)
+    - CAU HINH TELEGRAM: Thoi gian nguoi dung giua cac canh bao Telegram (cooldown)
+    - CAU HINH WIFI: Gia tri mac dinh (SSID, PASS, AP) neu khong co config.json
+    - CAU HINH MQTT: Thong tin ket noi MQTT (server, port, user, pass, client id) va cac topic
+    - CAU HINH FIREBASE: URL va auth token cho Realtime Database
+    - CAU HINH TELEGRAM (config.json): Token va chat id mac dinh neu khong co config.json
+    - XAC THUC HTTP: User va password cho basic auth tren HTTP
+    - CAU HINH BO NHO DEM: Duong dan file buffer va kich thuoc toi da
+    - CAU HINH LOGGER: So luong dong log toi da va duong dan file log
+
+ CHU THICH CHUNG:
+    - Moi DINH NGHIA la hang so toan cuc su dung tren toan ung dung.
+    - Thay doi cac gia tri tai day se anh huong hanh vi he thong.
+    - Neu muon doi thong tin nhay cam (mat khau, token), luu o file cau hinh ben ngoai hoac bien moi truoc khi commit.
+*/
+
 #ifndef CONFIG_H
 #define CONFIG_H
 
@@ -9,7 +33,7 @@
 
 // ========== DINH NGHIA CHAN ==========
 #define DHT22_PIN       2   // GPIO2 - chan data DHT22
-#define MQ135_PIN       4   // GPIO4 - kenh ADC1_CH0 (nguon ADC)
+#define MQ135_PIN       35   // GPIO35 - kenh ADC1_CH0 (nguon ADC)
 #define RELAY_PIN       5   // GPIO5 - dieu khien relay
 #define PIR_PIN        19   // GPIO19 - cam bien chuyen dong PIR
 #define I2C_SDA        21   // GPIO21 - BH1750 SDA chan analog
@@ -29,20 +53,20 @@
 #define FIREBASE_WRITE_INTERVAL   30000   // 30 giay
 #define WIFI_CHECK_INTERVAL       30000   // 30 giay
 #define BUFFER_SYNC_INTERVAL      60000   // 60 giay
-#define RELAY_TIMEOUT             1800000 // 30 phut
+#define RELAY_TIMEOUT             3600000 // 60 phut
 
 // ========== NGUONG ==========
 #define TEMP_THRESHOLD_ON    30.0    // do C - bat relay
 #define TEMP_THRESHOLD_OFF   25.0    // do C - tat relay
 #define HUMIDITY_THRESHOLD   80.0    // phan tram - nguong canh bao
-#define GAS_THRESHOLD        100     // ppm - nguong canh bao
+#define GAS_THRESHOLD        300     // ppm - nguong canh bao
 #define LIGHT_THRESHOLD_OFF  500     // lux - tat neu du sang
 
 // ========== CAU HINH TELEGRAM ==========
-#define TELEGRAM_ALERT_COOLDOWN  300000  // 5 phut giua cac canh bao
+#define TELEGRAM_ALERT_COOLDOWN  120000  // 5 phut giua cac canh bao
 
 // ========== CAU HINH WIFI (doc tu config.json) ==========
-// Gia tri du phong neu khong co config.json
+ // Gia tri du phong neu khong co config.json
 #define DEFAULT_WIFI_SSID     "9C456"
 #define DEFAULT_WIFI_PASS     "0979628028"
 #define DEFAULT_AP_SSID       "user_2"

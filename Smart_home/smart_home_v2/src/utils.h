@@ -1,3 +1,34 @@
+/*
+    File: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/utils.h
+
+    Cau truc file:
+    - Header guard de tranh include nhieu lan
+    - Include thu vien: Arduino va system_state (chua dinh nghia SensorReadings)
+    - Khai bao prototype cac ham:
+            * Ham lay thoi gian (unix, chuoi, uptime)
+            * Ham tao chuoi JSON (sensor, relay, alert)
+            * Ham kiem tra hop le cho cac gia tri cam bien
+            * Ham dieu khien LED (blink, set status)
+            * Ham xu ly chuoi (url encode, base64)
+    - Luu y: Giữ nguyen cac prototype; neu cac ham in thong tin tren Serial thi noi dung in phai la tieng Viet khong dau
+
+    Cong dung tung thanh phan (tat ca bang tieng Viet khong dau):
+    - getUnixTime: tra ve thoi gian Unix (giay tu epoch)
+    - getTimeString: tra ve chuoi thoi gian dang "YYYY-MM-DD HH:MM:SS" (khong dau)
+    - getUptimeString: tra ve thoi gian hoat dong dang "Xh Ym Zs" (khong dau)
+    - formatSensorJSON: tao chuoi JSON cho du lieu cam bien; khoa va gia tri tra ve khong dau
+    - formatRelayJSON: tao chuoi JSON cho trang thai relay
+    - formatAlertJSON: tao chuoi JSON thong bao canh bao (type, value)
+    - isValidTemperature: kiem tra neu gia tri nhiet do hop le
+    - isValidHumidity: kiem tra neu gia tri do am hop le
+    - isValidGasLevel: kiem tra neu gia tri khi gas hop le
+    - isValidLightLevel: kiem tra neu gia tri sang hop le
+    - blinkLED: nhap nhay LED tren chan 'pin' voi so lan 'times' va do tre 'delayMs'
+    - setStatusLED: dat trang thai den: true = ok, false = loi (neu in tren Serial thi phai la tieng Viet khong dau)
+    - urlEncode: ma hoa URL, tra ve chuoi ASCII (khong dau)
+    - base64Encode: ma hoa Base64, tra ve chuoi ASCII (khong dau)
+*/
+
 #ifndef UTILS_H
 #define UTILS_H
 

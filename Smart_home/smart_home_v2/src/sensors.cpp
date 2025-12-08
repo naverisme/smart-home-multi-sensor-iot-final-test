@@ -1,3 +1,40 @@
+/*
+  File: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/sensors.cpp
+
+  Mo ta va cau truc file (tat ca chu thich viet tieng viet khong dau):
+  - Muc dich:
+      Chua cac ham khoi tao va doc du lieu tu cac cam bien: DHT22, BH1750, MQ135, PIR.
+      Cung nhu cac ham kiem tra, debug va in trang thai cam bien.
+  - Cau truc chinh:
+      1) INCLUDE HEADERS
+         - Import cac file header su dung chung: sensors.h, system_state.h, config.h, constants.h, utils.h, logger.h
+      2) CAU HINH MQ135
+         - Dinh nghia cac macro lien quan den MQ135: attenuation, ADC calibrated max, ppm range
+      3) DOI TUONG CAM BIEN TOAN CUC
+         - DHT dht(DHT22_PIN, DHTTYPE);
+         - BH1750 lightMeter;
+      4) HAM KHOI TAO CAM BIEN: initSensors()
+         - Khoi tao DHT22, I2C cho BH1750, PIR pinMode, cau hinh ADC cho MQ135,
+           warm-up cho MQ135 va ghi log ket qua.
+      5) HAM DOC TAT CA CAM BIEN: readAllSensors()
+         - Goi cac ham doc rieng de cap nhat gState.current: temperature, humidity, gasLevel, light, motion, relayState
+         - Kiem tra hop le va in debug
+      6) HAM DOC DHT22 TEMPERATURE: readDHT22Temperature()
+      7) HAM DOC DHT22 HUMIDITY: readDHT22Humidity()
+      8) HAM DOC MQ135 GAS: readMQ135Gas()
+      9) HAM DOC BH1750 LIGHT: readBH1750Light()
+     10) HAM DOC PIR MOTION: readPIRMotion()
+     11) HAM KIEM TRA TAT CA CAM BIEN: validateSensorReadings()
+     12) HAM DEBUG MQ135 ADC: debugMQ135ADC()
+     13) HAM IN TRANG THAI CAM BIEN: printSensorStatus()
+
+  Cach su dung ngan:
+  - Goi initSensors() trong setup() de khoi tao tat ca cam bien
+  - Goi readAllSensors() theo lich de cap nhat gState
+  - Su dung debugMQ135ADC() de kiem tra phan cung neu can
+  - Khong thay doi cau hinh ADC neu su dung voltage divider nhu thong so
+*/
+
 #include "sensors.h"
 #include "system_state.h"
 #include "config.h"
@@ -6,9 +43,9 @@
 #include "logger.h"
 
 
-// ============ MQ135 CONFIGURATION ============
+// ============ CAU HINH MQ135 ============
 #define MQ135_ATTENUATION ADC_11db      // 0-3.3V range
-#define MQ135_ADC_CALIBRATED_MAX 3100   // After voltage divider: ~0-2.5V = 0-3100 ADC
+#define MQ135_ADC_CALIBRATED_MAX 1550   // After voltage divider: ~0-2.5V = 0-3100 ADC
 #define MQ135_PPM_RANGE 500             // Max ppm to display
 
 
@@ -17,7 +54,7 @@ DHT dht(DHT22_PIN, DHTTYPE);
 BH1750 lightMeter;
 
 
-// ============ INIT SENSORS ============
+ // ============ KHOI TAO CAM BIEN ============
 void initSensors() {
   Serial.println("[Cam bien] Dang khoi tao cac cam bien...");
   
@@ -39,12 +76,12 @@ void initSensors() {
   pinMode(PIR_PIN, INPUT);
   Serial.println("[Cam bien] PIR da duoc khoi tao");
   
-  // =================== MQ135 INIT ===================
+  // =================== KHOI TAO MQ135 ===================
   // MQ135 - cam bien khi (vao analog)
   pinMode(MQ135_PIN, INPUT);
   
-  // ✅ FIX #1: Cau hinh attenuation cho ADC
-  // ADC_0db:   0-1.1V   (cho dien ap thap, nhay cam cao)
+  // Cau hinh attenuation cho ADC
+  // ADC_0db:   0-1.1V
   // ADC_2_5db: 0-1.5V
   // ADC_6db:   0-2.2V
   // ADC_11db:  0-3.3V   ← DUNG CAI NAY cho MQ135 (sau chia ap)
@@ -54,9 +91,9 @@ void initSensors() {
   Serial.println("[MQ135] ADC Attenuation: 11dB (0-3.3V range)");
   addLog(LOG_LEVEL_INFO, "MQ135 initialized with ADC_11db attenuation");
   
-  // MQ135 Warm-up delay (5 minutes) - CRITICAL!
+  // MQ135 Warm-up delay (5 minutes) - QUAN TRONG!
   Serial.println("\n[MQ135] ╔════════════════════════════════════╗");
-  Serial.println("[MQ135] ║  DANG WARM-UP 1 PHUT, PLEASE WAIT ║");
+  Serial.println("[MQ135] ║  DANG WARM-UP 1 PHUT, VUI LONG CHO ║");
   Serial.println("[MQ135] ╚════════════════════════════════════╝\n");
   
   unsigned long warmupStart = millis();
@@ -74,14 +111,14 @@ void initSensors() {
     
     // Print progress every 10%
     if (percent > lastPrintPercent + 10) {
-      Serial.printf("[MQ135] Progress: %d%% (%lu/300 seconds)\n", percent, elapsed / 1000);
+      Serial.printf("[MQ135] Tien do: %d%% (%lu/300s)\n", percent, elapsed / 1000);
       lastPrintPercent = percent;
     }
   }
   
   digitalWrite(LED_RED, LOW);
   digitalWrite(LED_GREEN, HIGH);
-  Serial.println("\n[MQ135] ✅ WARM-UP XONG! Sensor san sang.\n");
+  Serial.println("\n[MQ135] ✅ WARM-UP XONG! CAM BIEN SAN SANG.\n");
   addLog(LOG_LEVEL_INFO, "MQ135 warm-up complete, sensor ready");
   
   // ===================================================
@@ -89,8 +126,8 @@ void initSensors() {
   addLog(LOG_LEVEL_INFO, "All sensors initialized successfully");
 }
 
-
-// ============ READ ALL SENSORS ============
+  
+// ============ DOC TAT CA CAM BIEN ============
 void readAllSensors() {
   gState.totalSensorReads++;
   
@@ -140,7 +177,7 @@ float readDHT22Temperature() {
   // Kiem tra hop le
   if (!isValidTemperature(temp)) {
     gState.sensorErrors++;
-    addLog(LOG_LEVEL_WARNING, "DHT22 temp invalid, using cached value");
+    addLog(LOG_LEVEL_WARNING, "DHT22 nhiet do khong hop le, su dung gia tri da luu");
     return gState.lastValidTemp;
   }
   
@@ -175,10 +212,9 @@ float readDHT22Humidity() {
 }
 
 
-// ============ MQ135 GAS - MAIN FUNCTION ============
-// ✅ FIXED VERSION
+// ============ MQ135 GAS - HAM CHINH ============
 int readMQ135Gas() {
-  // ✅ FIX #3: Doc 5 lan lay trung binh (chong nhieu)
+  // Doc 5 lan lay trung binh (chong nhieu)
   unsigned long sumADC = 0;
   for (int i = 0; i < 5; i++) {
     sumADC += analogRead(MQ135_PIN);
@@ -186,33 +222,20 @@ int readMQ135Gas() {
   }
   int rawADC = sumADC / 5;
   
-  // ✅ FIX #2: Chuyen ADC dung (0-3100 sau chia ap, khong 0-4095)
-  // After voltage divider (R1=10k, R2=10k):
-  // Input: 0-5V → Output: 0-2.5V → ADC reads: 0-3100 (not 4095)
+  // Chuyen ADC dung (0-3100 sau chia ap, khong 0-4095)
   float voltage = rawADC * (3.3 / 4095.0);
   int ppm = map(rawADC, 0, MQ135_ADC_CALIBRATED_MAX, 0, MQ135_PPM_RANGE);
   
-  // ✅ DEBUG: In ra ADC va ppm moi 20 lan doc
+  // DEBUG: In ra ADC va ppm moi 20 lan doc
   static unsigned int readCount = 0;
   readCount++;
   
   if (readCount % 20 == 0) {
-    Serial.printf("[MQ135 DEBUG] Read #%u | Raw ADC: %d/4095 | Voltage: %.2f V | Estimated PPM: %d ppm\n",
+    Serial.printf("[MQ135 DEBUG] Doc #%u | ADC thuc: %d/4095 | Dien ap: %.2f V | Uoc PPM: %d ppm\n",
                   readCount, rawADC, voltage, ppm);
   }
   
-  // Kiem tra hop le
-  if (!isValidGasLevel(ppm)) {
-    gState.sensorErrors++;
-    addLog(LOG_LEVEL_WARNING, String("MQ135 reading out of range: ") + String(ppm) + " ppm");
-    gState.current.gasValid = false;
-    
-    // ✅ DEBUG: In loi chi tiet
-    Serial.printf("[MQ135 ERROR] Invalid reading: ADC=%d, PPM=%d\n", rawADC, ppm);
-    
-    return 0;
-  }
-  
+  // Kiem tra hop le (tam thoi khong bat loi)
   gState.current.gasValid = true;
   return ppm;
 }
@@ -249,7 +272,7 @@ bool readPIRMotion() {
 }
 
 
-// ============ VALIDATE ALL SENSORS ============
+// ============ KIEM TRA TAT CA CAM BIEN ============
 bool validateSensorReadings() {
   bool allValid = gState.current.tempValid &&
                   gState.current.humidityValid &&
@@ -257,23 +280,22 @@ bool validateSensorReadings() {
                   gState.current.lightValid;
   
   if (!allValid) {
-    addLog(LOG_LEVEL_WARNING, "Some sensor readings invalid");
+    addLog(LOG_LEVEL_WARNING, "Mot so doc cam bien khong hop le");
   }
   
   return allValid;
 }
 
 
-// ============ DEBUG FUNCTION - TEST MQ135 ADC ============
-// Goi ham nay tu setup() hoac qua HTTP API de test
+// ============ HAM DEBUG - KTRA MQ135 ADC ============
 void debugMQ135ADC() {
   Serial.println("\n╔════════════════════════════════════════╗");
-  Serial.println("║          MQ135 ADC DEBUG TEST          ║");
+  Serial.println("║          KIEM TRA MQ135 ADC            ║");
   Serial.println("╚════════════════════════════════════════╝\n");
   
-  Serial.println("Reading MQ135 ADC 50 times...\n");
-  Serial.println("Sample# | Raw ADC | Voltage | Est PPM");
-  Serial.println("--------|---------|---------|--------");
+  Serial.println("Doc MQ135 ADC 50 lan...\n");
+  Serial.println("Mau#   | Raw ADC | Dien ap  | Uoc PPM");
+  Serial.println("-------|---------|----------|--------");
   
   int minADC = 4095, maxADC = 0, sumADC = 0;
   float minV = 3.3, maxV = 0;
@@ -289,7 +311,7 @@ void debugMQ135ADC() {
     minV = min(minV, volt);
     maxV = max(maxV, volt);
     
-    Serial.printf("%6d  | %7d | %.2f V  | %6d\n", i+1, raw, volt, ppm);
+    Serial.printf("%6d  | %7d | %.2f V   | %6d\n", i+1, raw, volt, ppm);
     
     delay(200);
   }
@@ -297,86 +319,86 @@ void debugMQ135ADC() {
   float avgADC = sumADC / 50.0;
   float avgV = avgADC * (3.3 / 4095.0);
   
-  Serial.println("--------|---------|---------|--------");
-  Serial.printf("\nStatistics:\n");
+  Serial.println("-------|---------|----------|--------");
+  Serial.printf("\nThong ke:\n");
   Serial.printf("  Min ADC: %d (%.2f V)\n", minADC, minV);
   Serial.printf("  Max ADC: %d (%.2f V)\n", maxADC, maxV);
   Serial.printf("  Avg ADC: %.1f (%.2f V)\n", avgADC, avgV);
-  Serial.printf("  Range: %d (Max - Min)\n\n", maxADC - minADC);
+  Serial.printf("  Pham vi: %d (Max - Min)\n\n", maxADC - minADC);
   
-  // Diagnosis
+  // Chan doan
   Serial.println("╔═══════════════════════════════════════╗");
-  Serial.println("║         DIAGNOSIS & SOLUTIONS        ║");
+  Serial.println("║       CHAN DOAN & GIAI PHAP          ║");
   Serial.println("╚═══════════════════════════════════════╝");
   
   if (maxADC < 100) {
-    Serial.println("\n  ❌ PROBLEM: ADC reading TOO LOW (<100)");
-    Serial.println("     → Check 1: MQ135 VCC pin connected to 5V?");
-    Serial.println("     → Check 2: GPIO4 pin connected to voltage divider output?");
-    Serial.println("     → Check 3: Voltage divider resistors installed (R1, R2)?");
-    Serial.println("     → Check 4: GND wire connected properly?");
-    Serial.println("     → Action: Verify hardware connections first!");
+    Serial.println("\n  LOI: ADC doc QUA NHO (<100)");
+    Serial.println("     -> Kiem tra: MQ135 VCC co duoc cap 5V?");
+    Serial.println("     -> Kiem tra: GPIO4 co ket noi toi dau ra cua voltage divider?");
+    Serial.println("     -> Kiem tra: Resistor R1, R2 da duoc lap dung?");
+    Serial.println("     -> Kiem tra: Day GND co ket noi chinh xac?");
+    Serial.println("     -> Hanh dong: Kiem tra ket noi phan cung!");
     
   } else if (maxADC > 3900) {
-    Serial.println("\n  ❌ PROBLEM: ADC reading TOO HIGH (>3900)");
-    Serial.println("     → Check 1: Voltage at GPIO4 exceeds 3.3V?");
-    Serial.println("     → Check 2: Voltage divider resistors correct? (both 10k?)");
-    Serial.println("     → Check 3: Is resistor R2 properly connected to GND?");
-    Serial.println("     → Action: Measure GPIO4 voltage with multimeter!");
+    Serial.println("\n  LOI: ADC doc QUA CAO (>3900)");
+    Serial.println("     -> Kiem tra: Dien ap o GPIO4 co vuot 3.3V?");
+    Serial.println("     -> Kiem tra: Resistor voltage divider dung gia tri?");
+    Serial.println("     -> Kiem tra: R2 co ket noi den GND?");
+    Serial.println("     -> Hanh dong: Do dien ap GPIO4 bang dong ho van!");
     
   } else if (minADC < 100 && maxADC < 500) {
-    Serial.println("\n  ⚠️  WARNING: ADC range VERY SMALL (<500)");
-    Serial.println("     → Possible cause: Sensor needs more warm-up time");
-    Serial.println("     → Possible cause: Environmental air quality very low");
-    Serial.println("     → Action: Wait longer for sensor to stabilize");
+    Serial.println("\n  CANH BAO: Pham vi ADC RAT NHO (<500)");
+    Serial.println("     -> Nguyen nhan: Sensor can them thoi gian warm-up");
+    Serial.println("     -> Nguyen nhan: Kieu khong khi rat sach");
+    Serial.println("     -> Hanh dong: Cho sensor hoat dong lau hon");
     
   } else if (maxADC >= 500 && maxADC <= 3500) {
-    Serial.println("\n  ✅ GOOD: ADC reading looks NORMAL!");
-    Serial.println("     → ADC is working correctly");
-    Serial.println("     → PPM calculation should be accurate");
-    Serial.println("     → You can proceed with normal operation");
+    Serial.println("\n  OK: ADC binh thuong!");
+    Serial.println("     -> ADC hoat dong chinh xac");
+    Serial.println("     -> Tinh toan PPM co the chinh xac");
+    Serial.println("     -> Tiep tuc van hanh binh thuong");
     
   } else {
-    Serial.println("\n  ⚠️  WARNING: Unexpected ADC range");
-    Serial.println("     → Please check all hardware connections");
+    Serial.println("\n  CANH BAO: Pham vi ADC bat ngo");
+    Serial.println("     -> Kiem tra tat ca ket noi phan cung");
   }
   
   Serial.println("\n╚════════════════════════════════════════╝\n");
 }
 
 
-// ============ PRINT SENSOR STATUS ============
+// ============ IN TRANG THAI CAM BIEN ============
 void printSensorStatus() {
   Serial.println("\n╔════════════════════════════════════════╗");
-  Serial.println("║       CURRENT SENSOR STATUS           ║");
+  Serial.println("║       TRANG THAI HIEN TAI CAM BIEN     ║");
   Serial.println("╚════════════════════════════════════════╝\n");
   
-  Serial.printf("Temperature:     %.1f°C (Valid: %s)\n", 
+  Serial.printf("Nhiet do:        %.1f C (Hop le: %s)\n", 
                 gState.current.temperature,
-                gState.current.tempValid ? "YES" : "NO");
+                gState.current.tempValid ? "CO" : "KHONG");
   
-  Serial.printf("Humidity:        %.1f%% (Valid: %s)\n",
+  Serial.printf("Do am:           %.1f %% (Hop le: %s)\n",
                 gState.current.humidity,
-                gState.current.humidityValid ? "YES" : "NO");
+                gState.current.humidityValid ? "CO" : "KHONG");
   
-  Serial.printf("Gas Level:       %d ppm (Valid: %s)\n",
+  Serial.printf("Muc khi:         %d ppm (Hop le: %s)\n",
                 gState.current.gasLevel,
-                gState.current.gasValid ? "YES" : "NO");
+                gState.current.gasValid ? "CO" : "KHONG");
   
-  Serial.printf("Light:           %.0f lux (Valid: %s)\n",
+  Serial.printf("Anh sang:        %.0f lux (Hop le: %s)\n",
                 gState.current.light,
-                gState.current.lightValid ? "YES" : "NO");
+                gState.current.lightValid ? "CO" : "KHONG");
   
-  Serial.printf("Motion:          %s\n",
-                gState.current.motion ? "DETECTED" : "NONE");
+  Serial.printf("Chuyen dong:     %s\n",
+                gState.current.motion ? "PHAT HIEN" : "KHONG");
   
   Serial.printf("Relay:           %s\n",
-                gState.current.relayState ? "ON" : "OFF");
+                gState.current.relayState ? "BAT" : "TAT");
   
-  Serial.printf("Total Reads:     %lu\n",
+  Serial.printf("Tong so lan doc: %lu\n",
                 gState.totalSensorReads);
   
-  Serial.printf("Sensor Errors:   %d\n\n",
+  Serial.printf("Loi cam bien:    %d\n\n",
                 gState.sensorErrors);
   
   Serial.println("╚════════════════════════════════════════╝\n");

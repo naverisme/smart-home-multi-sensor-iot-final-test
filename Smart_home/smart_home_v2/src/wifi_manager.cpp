@@ -1,3 +1,25 @@
+/*
+  File: wifi_manager.cpp
+  Mo ta: Xu ly cac chuc nang lien quan den WiFi va config portal tren ESP32.
+         File bao gom:
+           - Khoi tao va ket noi WiFi o che do STA
+           - Co che reconnect neu mat ket noi
+           - Tao mot Access Point (AP) voi mot web server de cau hinh (config portal)
+           - Xu ly form luu cau hinh va reboot
+  Thanh phan chinh (cong dung tung thanh phan):
+    - configServer (WebServer): Web server cho config portal (lang nghe o cong 80)
+    - configPortalActive (bool): Trang thai neu config portal dang hoat dong
+    - initWiFi(): Khoi tao WiFi (che do STA, hostname)
+    - connectWiFi(): Ket noi den WiFi su dung thong tin tu gConfig
+    - reconnectWiFi(): Thu ket noi lai neu mat ket noi
+    - checkWiFiConnection(): Kiem tra trang thai ket noi va goi reconnect neu can
+    - startConfigPortal(): Bat AP va khoi dong web server cho config portal, dinh nghia routes
+    - isConfigPortalActive(): Tra ve trang thai config portal
+    - handleConfigPortalLoop(): Goi de xu ly cac request web khi config portal dang hoat dong
+
+  Luu y: Toan bo ghi ra Serial da duoc viet bang tieng Viet khong dau.
+*/
+
 #include "wifi_manager.h"
 #include "system_state.h"
 #include "config.h"
@@ -13,6 +35,7 @@ WebServer configServer(80);
 bool configPortalActive = false;
 
 // Ham khoi tao WiFi (che do STA, hostname)
+// Cong dung: thiet lap che do WiFi la STA va dat hostname cho thiet bi
 void initWiFi() {
   Serial.println("[WiFi] Dang khoi tao WiFi...");
   
@@ -23,6 +46,7 @@ void initWiFi() {
 }
 
 // Ham ket noi WiFi voi thong tin tu cau hinh (gConfig)
+// Cong dung: bat ket noi den SSID/Password luu trong gConfig, tra ve true neu thanh cong
 bool connectWiFi() {
   Serial.printf("[WiFi] Dang ket noi toi %s...\n", gConfig.wifi_ssid.c_str());
   
@@ -41,24 +65,25 @@ bool connectWiFi() {
     Serial.printf("[WiFi] Cuong do tin hieu: %d dBm\n", WiFi.RSSI());
     
     gState.wifiConnected = true;
-    addLog(LOG_LEVEL_INFO, String("WiFi connected: ") + WiFi.localIP().toString());
+    addLog(LOG_LEVEL_INFO, String("Da ket noi WiFi: ") + WiFi.localIP().toString());
     
     return true;
   } else {
     Serial.println("\n[WiFi] Ket noi that bai!");
     gState.wifiConnected = false;
-    addLog(LOG_LEVEL_ERROR, "WiFi connection failed");
+    addLog(LOG_LEVEL_ERROR, "Ket noi WiFi that bai");
     
     return false;
   }
 }
 
 // Ham thu ket noi lai neu mat ket noi
+// Cong dung: neu trang thai khong la WL_CONNECTED thi thu ket noi lai
 void reconnectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
   
   Serial.println("[WiFi] Dang ket noi lai...");
-  addLog(LOG_LEVEL_WARNING, "WiFi reconnecting");
+  addLog(LOG_LEVEL_WARNING, "Dang ket noi lai WiFi");
   
   WiFi.disconnect();
   delay(1000);
@@ -66,18 +91,26 @@ void reconnectWiFi() {
 }
 
 // Ham kiem tra trang thai ket noi WiFi, goi reconnect neu can
+// Cong dung: kiem tra tinh trang va cap nhat gState, goi reconnect neu mat ket noi
 void checkWiFiConnection() {
   if (WiFi.status() != WL_CONNECTED) {
     gState.wifiConnected = false;
     Serial.println("[WiFi] Mat ket noi WiFi!");
-    addLog(LOG_LEVEL_ERROR, "WiFi connection lost");
+    addLog(LOG_LEVEL_ERROR, "Mat ket noi WiFi");
+    // Bao trang thai loi WiFi: LED do ON, LED xanh OFF
+    digitalWrite(LED_RED, HIGH);
+    digitalWrite(LED_GREEN, LOW);
     reconnectWiFi();
   } else {
     gState.wifiConnected = true;
+    // Bao trang thai WiFi OK: LED xanh ON, LED do OFF
+    digitalWrite(LED_RED, LOW);
+    digitalWrite(LED_GREEN, HIGH);
   }
 }
 
 // Ham bat config portal (tao AP va web server de cau hinh)
+// Cong dung: tao mot AP de nguoi dung ket noi va mo mot web server de nhap cau hinh
 void startConfigPortal() {
   Serial.println("[Config Portal] Bat che do AP...");
   
@@ -179,8 +212,21 @@ bool isConfigPortalActive() {
 }
 
 // Vong lap xu ly request cho config portal
+// Cong dung: phai duoc goi trong loop() de xu ly cac request den web server
 void handleConfigPortalLoop() {
   if (configPortalActive) {
+    static unsigned long lastBlink = 0;
+    static bool ledState = false;
+
+    // Nhen LED luan phien de bao dang o che do AP/config
+    unsigned long now = millis();
+    if (now - lastBlink >= 500) {
+      lastBlink = now;
+      ledState = !ledState;
+      digitalWrite(LED_RED, ledState);
+      digitalWrite(LED_GREEN, !ledState);
+    }
+
     configServer.handleClient();  // *** PHAI CO DONG NAY ***
   }
 }

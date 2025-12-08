@@ -1,3 +1,48 @@
+/*
+  File: mqtt_handler.cpp
+  Mo ta: xu ly ket noi MQTT, publish/subscribe va xu ly callback
+
+  Cau truc file o dau trang:
+    - Includes: thu vien va header can thiet
+    - Khai bao client TLS va MQTT client
+    - Bien toan cuc: lastMQTTReconnectAttempt
+    - Ham khoi tao: initMQTT()
+    - Ham ket noi: connectMQTT()
+    - Ham thu ket noi lai: reconnectMQTT()
+    - Ham loop chinh: mqttLoop()
+    - Ham publish: publishSensorData(), publishRelayStatus(), publishAlert()
+    - Callback nhan tin: mqttCallback()
+
+  Cong dung tung thanh phan (khong dau):
+    - WiFiClientSecure espClient:
+        Client TLS de ket noi den broker MQTT qua TLS (khong xac thuc chung chi neu setInsecure).
+    - PubSubClient mqttClient(espClient):
+        MQTT client su dung espClient de gui/nhan message.
+    - lastMQTTReconnectAttempt:
+        Luu thoi diem lan thu ket noi lai cuoi cung de tranh lap ket noi lien tuc.
+    - initMQTT():
+        Cau hinh mqttClient (server, callback, keepalive), thiet lap TLS va ghi log ban dau.
+    - connectMQTT():
+        Thuc hien ket noi toi broker, dang ky cac topic dieu khien, cap nhat trang thai va publish trang thai ban dau.
+    - reconnectMQTT():
+        Neu mat ket noi va wifi dang ket noi, thu ket noi lai sau mot khoang thoi gian (rate limiting).
+    - mqttLoop():
+        Goi lien tuc trong loop() de xu ly mqttClient.loop() va quan ly ket noi.
+    - publishSensorData():
+        Tao JSON tu sensor hien tai va publish neu da ket noi; cap nhat thong ke neu thanh cong.
+    - publishRelayStatus():
+        Publish trang thai relay (ON/OFF), su dung retained message de luu trang thai tren broker.
+    - publishAlert():
+        Tao JSON canh bao va publish neu da ket noi.
+    - mqttCallback():
+        Xu ly cac message nhan duoc tu broker:
+          + home/relay/control: parse JSON va dieu khien relay (ON/OFF), sau do publish trang thai.
+          + home/config: cap nhat tham so cau hinh (temp threshold) tu payload so thuc.
+    - Ghi chu tong quan:
+        Code su dung gConfig va gState tu cac module khac (system_state.h, config.h).
+        Khong thay doi phan code ben duoi khi them header nay.
+*/
+
 #include "mqtt_handler.h"
 #include "system_state.h"
 #include "config.h"

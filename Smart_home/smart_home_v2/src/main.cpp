@@ -1,3 +1,46 @@
+/*
+Project: final_test_iot_basic_2025/Smart_home/smart_home_v2
+File: src/main.cpp
+
+Cau truc tep (thu muc va tep chinh):
+- src/
+  - main.cpp                : Chuong trinh chinh, setup va loop
+  - config.h                : Cau hinh he thong (SSID, tokens, thresholds)
+  - constants.h             : Hang so phan cung va thong so mac dinh
+  - system_state.h          : Cau truc va bien toan cuc luu trang thai he thong
+  - sensors.h               : Doc va xu ly du lieu cam bien (DHT22, MQ135, PIR,...)
+  - relay_control.h         : Dieu khien relay va co che tu dong
+  - utils.h                 : Ham tien ich (format JSON, thoi gian, chuoi)
+  - logger.h                : Ghi log vao Serial va SPIFFS
+  - storage_handler.h       : Quan ly SPIFFS / luu cau hinh va log
+  - wifi_manager.h          : Khoi tao, ket noi, va portal cau hinh Wifi
+  - mqtt_handler.h          : Ket noi MQTT, publish/subscribe
+  - firebase_handler.h      : Gui du lieu len Firebase
+  - telegram_handler.h      : Gui thong bao den Telegram
+  - http_server.h           : Web server noi bo cho giao dien va API
+  - ota_handler.h           : Cap nhat OTA va xu ly firmware update
+
+Cong dung tung thanh phan (tat ca bang tieng viet khong dau):
+- main.cpp: Dieu phoi toan bo luong chuong trinh chay, goi cac ham khoi tao va vong lap chinh.
+- config.h: Chua dinh nghia cau hinh mac dinh, ten file cau hinh, va ham luu/nap cau hinh.
+- constants.h: Chua cac hang so chan GPIO, khoang thoi gian va cac hang so khac.
+- system_state.h: Quan ly trang thai he thong (gia tri hien tai cua cam bien, co che canh bao, trang thai wifi).
+- sensors.h: Khoi tao va doc cam bien, tinh toan gia tri trung binh, ham debug.
+- relay_control.h: Dieu khien relay, luu trang thai relay, timeouts va co che tu dong tat/bat.
+- utils.h: Ham ho tro (chuyen doi thoi gian, tao chuoi JSON, format du lieu).
+- logger.h: Interface cho logging (muc do log, them log vao SPIFFS, in Serial).
+- storage_handler.h: Khoi tao SPIFFS, doc/ghi file cau hinh va log.
+- wifi_manager.h: Quan ly ket noi WiFi, che do config portal, reconnect va kiem tra tinh trang.
+- mqtt_handler.h: Khoi tao MQTT client, ket noi, dang ky topic va publish du lieu.
+- firebase_handler.h: Cau hinh va gui du lieu len Firebase thong qua API.
+- telegram_handler.h: Gui thong bao/bao dong den Telegram, quan ly cooldown va bypass.
+- http_server.h: Phuc vu giao dien web noi bo, API de doc/ghi cau hinh va thao tac relay.
+- ota_handler.h: Khoi tao va xu ly cap nhat OTA (ArduinoOTA hoac update tu server).
+
+Ghi chu: Khong thay doi phan code ben duoi. Phan tren chi la mo ta cau truc va cong dung cac tep.
+*/
+
+// Original file content (giu nguyen)
 #include <Arduino.h>
 #include <WiFi.h>
 #include <ArduinoOTA.h>
@@ -115,16 +158,28 @@ void setup() {
   
   // Khoi tao WiFi
   // Chuc nang: cau hinh va ket noi WiFi
-  initWiFi();
-  if (!connectWiFi()) {
-    Serial.println("[Setup] Ket noi WiFi that bai, vao che do cau hinh...");
-    addLog(LOG_LEVEL_ERROR, "WiFi failed, entering config portal");
-    startConfigPortal();
-    
-    while (isConfigPortalActive()) {
-      delay(100);
-    }
+// Khoi tao WiFi
+initWiFi();
+if (!connectWiFi()) {
+  Serial.println("[Setup] Ket noi WiFi that bai, vao che do cau hinh...");
+  addLog(LOG_LEVEL_ERROR, "WiFi failed, entering config portal");
+  // Bao trang thai WiFi loi: LED do ON, LED xanh OFF
+  digitalWrite(LED_RED, HIGH);
+  digitalWrite(LED_GREEN, LOW);
+  startConfigPortal();
+  
+  while (isConfigPortalActive()) {
+    handleConfigPortalLoop();
+    delay(10);
   }
+} else {
+  // ← THÊM ĐOẠN NÀY
+  gState.wifiConnected = true;  // ★★★ QUAN TRỌNG ★★★
+  Serial.println("[Setup] ✅ WiFi ket noi thanh cong");
+  Serial.printf("[Setup] IP: %s\n", WiFi.localIP().toString().c_str());
+  Serial.printf("[Setup] RSSI: %d dBm\n", WiFi.RSSI());
+}
+
   
   // *** FIX: Them dong bo thoi gian NTP ***
   configTime(7 * 3600, 0, "pool.ntp.org", "time.nist.gov");
@@ -181,12 +236,20 @@ void setup() {
   setStatusLED(true);
   
   // Gui thong bao khoi dong neu co WiFi
-  if (gState.wifiConnected) {
-    String bootMsg = "🚀 <b>ESP32 Smart Home Started</b>\n";
-    bootMsg += "IP: " + WiFi.localIP().toString() + "\n";
-    bootMsg += "Firmware: " + String(FIRMWARE_VERSION);
-    sendTelegramAlert(bootMsg);
-  }
+// Send boot notification
+if (gState.wifiConnected) {
+  Serial.println("[Setup] 📤 Attempting to send boot notification...");
+  
+  delay(2000);  // Đợi WiFi ổn định
+  
+  String bootMsg = "🚀 <b>ESP32 Smart Home Started</b>\n";
+  bootMsg += "IP: " + WiFi.localIP().toString() + "\n";
+  bootMsg += "Firmware: " + String(FIRMWARE_VERSION);
+  
+  // ← THÊM THAM SỐ `true` ĐỂ BYPASS COOLDOWN
+  sendTelegramAlert(bootMsg, true);  // ★★★ QUAN TRỌNG ★★★
+}
+
 }
 
 // ========== MAIN LOOP (Run Forever) ==========

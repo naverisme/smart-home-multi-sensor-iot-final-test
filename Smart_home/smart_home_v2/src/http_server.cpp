@@ -1,3 +1,55 @@
+/*
+  File: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/http_server.cpp
+
+  Cau truc file (muc luc nhanh):
+  - Includes: cac header va thu vien ngoai
+  - Bien toan cuc: WebServer server(80)
+  - Quan ly token: struct AuthToken, mang activeTokens, ham khoi tao/generate/store/validate/remove token
+  - Xac thuc: authenticateBasic (Basic Auth cho trang settings)
+  - Handlers HTTP:
+      * handleRoot: phuc vu index.html tu SPIFFS
+      * handleAPILogin: API dang nhap tra ve Bearer token
+      * handleAPILogout: API dang xuat xoa token
+      * handleAPIStatus: API tra trang thai duoc bao ve bang token
+      * handleAPILatest: API cong khai tra ve du lieu moi nhat (backward compat)
+      * handleAPILog: API cong khai tra ve log gan nhat
+      * handleAPIRelay: API dieu khien relay (protected)
+      * handleAPILogs: tra ve tat ca logs dang JSON
+      * handleSettings: trang cau hinh (Basic Auth)
+      * handleSaveConfig: luu cau hinh vao SPIFFS
+      * handleCSS / handleJS: phuc vu file static style va script
+      * handleNotFound: trang 404 tuong minh
+  - Khoi tao server: initHTTPServer, handleHTTPClient
+
+  Cong dung tung thanh phan (mo ta nhanh, tieng Viet khong dau):
+  - Includes: import cac module va header can thiet cho web server, SPIFFS, JSON va cac module project (system_state, config, logger,...)
+  - WebServer server(80): doi tuong web server lang nghe tren port 80
+  - AuthToken / activeTokens: luu cac token truy cap hien tai, thoi gian tao va trang thai hop le
+  - initTokens(): khoi tao mang token (dat cac slot la khong hop le)
+  - generateToken(): tao chuoi token ngau nhien 32 ky tu
+  - storeToken(token, username): luu token moi vao slot (hoac thay the slot cu nhat)
+  - validateToken(token): kiem tra token co hop le va chua het han
+  - getAuthToken(): lay token tu header Authorization (Bearer ...)
+  - removeToken(token): vo hieu hoa token (logout)
+  - authenticateBasic(): kiem tra Basic Auth cho trang settings
+  - handleRoot(): phuc vu index.html tu SPIFFS (tra 404 neu khong tim thay)
+  - handleAPILogin(): nhan username/password (JSON), cap token neu dung, luu log
+  - handleAPILogout(): xoa token hien tai neu co
+  - handleAPIStatus(): tra thong tin sensor + relay + he thong (pham vi nay duoc bao ve Bearer token)
+  - handleAPILatest(): tra ve du lieu sensor moi nhat (public)
+  - handleAPILog(): tra ve mot phan log (public)
+  - handleAPIRelay(): nhan yeu cau ON/OFF (POST JSON) de dieu khien relay (yeu cau token)
+  - handleAPILogs(): tra ve toan bo logs dang JSON
+  - handleSettings(): hien thi form cau hinh tren web (yeu cau Basic Auth)
+  - handleSaveConfig(): luu cac tham so tu form vao gConfig va ghi vao SPIFFS
+  - handleCSS(), handleJS(): phuc vu file static style va frontend script tu SPIFFS
+  - handleNotFound(): inch ra trang 404 tuong minh
+  - initHTTPServer(): dang ky cac route, khoi tao token system, bat server va log thong tin
+  - handleHTTPClient(): phai goi lien tuc trong loop de xu ly cac request
+
+  Ghi chu: tat ca chu thich va mo ta o tren dung tieng Viet khong dau (khong dau phu am).
+*/
+
 #include "http_server.h"
 #include "system_state.h"
 #include "config.h"
@@ -26,14 +78,14 @@ struct AuthToken {
 
 AuthToken activeTokens[MAX_TOKENS];
 
-// Khoi tao mang token
+// Khoi tao mang token (dat tat ca slot la khong hop le)
 void initTokens() {
   for (int i = 0; i < MAX_TOKENS; i++) {
     activeTokens[i].isValid = false;
   }
 }
 
-// Tao token ngau nhien
+// Tao token ngau nhien 32 ky tu
 String generateToken() {
   String token = "";
   const char chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -45,7 +97,7 @@ String generateToken() {
   return token;
 }
 
-// Luu token moi vao slot
+// Luu token moi vao slot (neu day thi thay the slot cu nhat)
 void storeToken(String token, String username) {
   // Tim slot trong hoac slot cu nhat
   int oldestIndex = 0;
@@ -88,7 +140,7 @@ bool validateToken(String token) {
   return false;
 }
 
-// Lay token tu header Authorization
+// Lay token tu header Authorization (Bearer ...)
 String getAuthToken() {
   if (server.hasHeader("Authorization")) {
     String auth = server.header("Authorization");
@@ -228,6 +280,7 @@ void handleAPILatest() {
 }
 
 // ========== HANDLER: API LOG (Public) ==========
+// Tra mot phan log gan nhat
 void handleAPILog() {
   // Khong can token (public)
   String json = readLastLogs(100);
@@ -365,6 +418,7 @@ void handleSaveConfig() {
 }
 
 // ========== HANDLER: CSS ==========
+// Phuc vu file style.css tu SPIFFS
 void handleCSS() {
   if (!SPIFFS.exists("/style.css")) {
     server.send(404, "text/plain", "style.css not found");
@@ -377,6 +431,7 @@ void handleCSS() {
 }
 
 // ========== HANDLER: JS ==========
+// Phuc vu file app.js tu SPIFFS
 void handleJS() {
   if (!SPIFFS.exists("/app.js")) {
     server.send(404, "text/plain", "app.js not found");
