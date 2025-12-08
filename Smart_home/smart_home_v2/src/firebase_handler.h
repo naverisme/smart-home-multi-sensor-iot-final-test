@@ -17,6 +17,26 @@ extern const char* FB_MSG_CONNECT_FAIL;    // "Loi khi ket noi Firebase"
 extern const char* FB_MSG_WRITE_OK;        // "Ghi du lieu thanh cong"
 extern const char* FB_MSG_WRITE_FAIL;      // "Ghi du lieu that bai"
 extern const char* FB_MSG_SYNC_OFFLINE;    // "Dong bo bo dem offline"
+/**
+ *
+ * Thanh phan:
+ *   - Ten: FB_MSG_NO_DATA_TO_SYNC
+ *   - Kieu: extern const char* (bien chuoi thong diep)
+ *
+ * Muc dich:
+ *   - Thong bao khi khong co du lieu de dong bo len Firebase
+ *
+ * Noi dung du kien:
+ *   - "Khong co du lieu de dong bo"
+ *
+ * Cach su dung:
+ *   - Duoc khai bao trong header va phai duoc dinh nghia trong file .cpp tuong ung.
+ *   - Duoc su dung de hien thi thong bao cho nguoi dung hoac ghi vao log khi khong co du lieu can dong bo.
+ *
+ * Ghi chu:
+ *   - Phai co dinh nghia ngoai (definition) de tranh loi lien ket.
+ *   - Neu can ho tro da ngon ngu, nen chuyen thong diep vao he thong tai nguyen/tu dien phien dich.
+ */
 extern const char* FB_MSG_NO_DATA_TO_SYNC; // "Khong co du lieu de dong bo"
 
 // ========== FIREBASE FUNCTIONS ==========

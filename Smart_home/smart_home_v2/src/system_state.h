@@ -3,6 +3,18 @@
 
 #include <Arduino.h>
 
+/*
+  File: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/system_state.h
+  Mo ta: Khai bao cau truc du lieu cho trang thai he thong Smart Home.
+         Chua cau hinh, gia tri cam bien, log va toan bo trang thai he thong.
+  Cong dung cua tung phan:
+    - AppConfig: luu cac thong so cau hinh (WiFi, MQTT, Firebase, Telegram, HTTP va nguong)
+    - SensorReadings: luu cac gia tri cam bien hien tai va cac flag hop le
+    - LogEntry: luu mot dong log voi muc va thong diep
+    - SystemState: tap hop tat ca trang thai he thong, thong ke va vong log
+  Chu y: Tat ca chu thich va cac thong diep in ra Serial nen su dung tieng Viet khong dau.
+*/
+
 // ========== CAU HINH CHUNG ==========
 // AppConfig chua cac thong so cau hinh cho he thong
 struct AppConfig {
@@ -29,7 +41,7 @@ struct AppConfig {
   String http_user; // user cho HTTP auth
   String http_pass; // pass cho HTTP auth
   
-  // Ngưỡng (co the duoc cap nhat tu xa)
+  // Nguong (co the duoc cap nhat tu xa)
   float temp_threshold_on;   // nguong nhiet do bat relay
   float temp_threshold_off;  // nguong nhiet do tat relay
   float humidity_threshold;  // nguong do am
@@ -41,10 +53,10 @@ struct AppConfig {
 // SensorReadings luu cac gia tri cam bien hien tai
 struct SensorReadings {
   unsigned long timestamp;     // thoi diem (Unix timestamp)
-  float temperature;           // Nhiet do (C)
-  float humidity;              // Do am (%)
-  int gasLevel;                // Muc gas (ppm)
-  float light;                 // Do sang (lux)
+  float temperature;           // nhiet do (C)
+  float humidity;              // do am (%)
+  int gasLevel;                // muc gas (ppm)
+  float light;                 // do sang (lux)
   bool motion;                 // phat hien chuyen dong
   bool relayState;             // trang thai relay: true=ON, false=OFF
   
@@ -56,7 +68,7 @@ struct SensorReadings {
 };
 
 // ========== NHAT KY HE THONG ==========
-// LogEntry luu cac dong log; truoc khi in ra Serial hay gui, hay dung cac chuoi tieng viet khong dau
+// LogEntry luu cac dong log; truoc khi in ra Serial hoac gui, hay dung cac chuoi tieng viet khong dau
 struct LogEntry {
   unsigned long timestamp; // thoi diem log
   String level;     // MUC: THONG_TIN, CANH_BAO, LOI, GHI_LOG
@@ -78,12 +90,12 @@ struct SystemState {
   unsigned long relayOnTime;     // value tu millis() khi bat
   
   // Theo doi thong bao Telegram
-  unsigned long lastTelegramTime;
+  unsigned long lastTelegramTime = 0;
   bool gasAlertSent;
   bool tempAlertSent;
   
   // Trang thai ket noi
-  bool wifiConnected;
+  bool wifiConnected = false;
   bool mqttConnected;
   bool firebaseReady;
   

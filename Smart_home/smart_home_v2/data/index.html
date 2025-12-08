@@ -4,9 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>He thong Nha thong minh ESP32</title>
+    <!-- ========== PHAN CSS: Dinh dang giao dien ========== -->
     <style>
+        /* Reset mac dinh cho tat ca phan tu */
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
+        /* Dinh dang the body: mau nen, font chu, chieu cao */
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -14,6 +17,7 @@
             padding: 20px;
         }
         
+        /* Hop chua noi dung chinh: tro trang, duong bien, bong */
         .container {
             max-width: 600px;
             margin: 0 auto;
@@ -23,19 +27,22 @@
             overflow: hidden;
         }
         
-        /* ========== LOGIN SCREEN ========== */
+        /* ========== PHAN MAN HINH DANG NHAP ========== */
         #loginScreen {
             padding: 40px;
             text-align: center;
         }
         
+        /* An man hinh dang nhap khi da dang nhap */
         #loginScreen.hidden { display: none; }
         
+        /* Bieu tuong cua trang dang nhap */
         .login-logo {
             font-size: 64px;
             margin-bottom: 10px;
         }
         
+        /* Tieu de trang dang nhap */
         .login-title {
             color: #667eea;
             margin-bottom: 10px;
@@ -43,12 +50,14 @@
             font-weight: 700;
         }
         
+        /* Tieu de phu tren trang dang nhap */
         .login-subtitle {
             color: #999;
             margin-bottom: 30px;
             font-size: 14px;
         }
         
+        /* Dinh dang o nhap lieu tren man dang nhap */
         .login-form input {
             width: 100%;
             padding: 14px;
@@ -59,12 +68,14 @@
             transition: all 0.3s;
         }
         
+        /* Trang thai khi tro con tro vao o nhap lieu */
         .login-form input:focus {
             outline: none;
             border-color: #667eea;
             box-shadow: 0 0 0 4px rgba(102,126,234,0.1);
         }
         
+        /* Nut dang nhap */
         .login-btn {
             width: 100%;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -80,15 +91,18 @@
             transition: all 0.3s;
         }
         
+        /* Trang thai khi di chuot qua nut dang nhap */
         .login-btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(102,126,234,0.4);
         }
         
+        /* Trang thai khi nhan nut dang nhap */
         .login-btn:active {
             transform: translateY(0);
         }
         
+        /* Hop hien thi thong bao loi */
         .login-error {
             background: #fff3cd;
             border: 1px solid #ffc107;
@@ -101,22 +115,25 @@
             text-align: left;
         }
         
+        /* Hien thong bao loi */
         .login-error.show {
             display: block;
             animation: shake 0.5s;
         }
         
+        /* Hieu ung rung tren thong bao loi */
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
             25% { transform: translateX(-10px); }
             75% { transform: translateX(10px); }
         }
         
-        /* ========== DASHBOARD SCREEN ========== */
+        /* ========== PHAN MAN HINH DASHBOARD ========== */
         #dashboard {
             display: none;
         }
         
+        /* Phan dau trang dashboard: mau nen, tieu de, nut dang xuat */
         .header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -126,16 +143,19 @@
             align-items: center;
         }
         
+        /* Phan ben trai cua dau trang: tieu de chinh */
         .header-left h1 {
             font-size: 22px;
             margin-bottom: 5px;
         }
         
+        /* Tieu de phu o phan dau trang */
         .header-left .subtitle {
             font-size: 12px;
             opacity: 0.9;
         }
         
+        /* Nut dang xuat o phan dau trang */
         .logout-btn {
             background: rgba(255,255,255,0.2);
             color: white;
@@ -148,13 +168,16 @@
             transition: all 0.3s;
         }
         
+        /* Trang thai khi di chuot qua nut dang xuat */
         .logout-btn:hover {
             background: rgba(255,255,255,0.3);
         }
         
+        /* Phan noi dung chinh cua dashboard */
         .content { padding: 20px; }
         
-        /* ========== SENSOR CARDS ========== */
+        /* ========== PHAN THE HIEN CAM BIEN ========== */
+        /* Luoi de sap xep cac the cam bien */
         .sensor-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -162,6 +185,7 @@
             margin-bottom: 20px;
         }
         
+        /* The hien tung cam bien */
         .sensor-card {
             background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
             border: 2px solid transparent;
@@ -172,18 +196,21 @@
             cursor: pointer;
         }
         
+        /* Trang thai khi di chuot qua the cam bien */
         .sensor-card:hover {
             transform: translateY(-3px);
             box-shadow: 0 8px 20px rgba(0,0,0,0.1);
             border-color: #667eea;
         }
         
+        /* Bieu tuong cua cam bien */
         .sensor-icon {
             font-size: 32px;
             margin-bottom: 10px;
             display: block;
         }
         
+        /* Nhan cua cam bien */
         .sensor-label {
             font-size: 11px;
             color: #666;
@@ -193,6 +220,7 @@
             margin-bottom: 8px;
         }
         
+        /* Gia tri cam bien */
         .sensor-value {
             font-size: 26px;
             font-weight: 700;
@@ -200,13 +228,15 @@
             line-height: 1;
         }
         
+        /* Don vi cua cam bien */
         .sensor-unit {
             font-size: 13px;
             color: #999;
             font-weight: 400;
         }
         
-        /* ========== RELAY SECTION ========== */
+        /* ========== PHAN DIEU KHIEN RELAY ========== */
+        /* Hop chua phan dieu khien relay */
         .relay-section {
             background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
             border: 2px solid #dee2e6;
@@ -216,6 +246,7 @@
             margin-bottom: 20px;
         }
         
+        /* Nhan cua relay */
         .relay-label {
             font-size: 12px;
             color: #666;
@@ -225,6 +256,7 @@
             margin-bottom: 12px;
         }
         
+        /* Trang thai hien thi cua relay */
         .relay-status {
             font-size: 32px;
             font-weight: 700;
@@ -234,24 +266,28 @@
             transition: all 0.3s;
         }
         
+        /* Trang thai khi relay bat (ON) */
         .relay-on {
             color: #28a745;
             background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
             box-shadow: 0 4px 15px rgba(40,167,69,0.2);
         }
         
+        /* Trang thai khi relay tat (OFF) */
         .relay-off {
             color: #dc3545;
             background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
             box-shadow: 0 4px 15px rgba(220,53,69,0.2);
         }
         
+        /* Nhom nut dieu khien relay */
         .button-group {
             display: flex;
             gap: 12px;
             margin-top: 15px;
         }
         
+        /* Dinh dang chung cho tat ca nut */
         .btn {
             flex: 1;
             padding: 14px;
@@ -265,33 +301,39 @@
             transition: all 0.3s;
         }
         
+        /* Nut bat relay */
         .btn-on {
             background: linear-gradient(135deg, #28a745, #20c997);
             color: white;
             box-shadow: 0 4px 15px rgba(40,167,69,0.3);
         }
         
+        /* Trang thai khi di chuot qua nut bat */
         .btn-on:hover {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(40,167,69,0.4);
         }
         
+        /* Nut tat relay */
         .btn-off {
             background: linear-gradient(135deg, #dc3545, #c82333);
             color: white;
             box-shadow: 0 4px 15px rgba(220,53,69,0.3);
         }
         
+        /* Trang thai khi di chuot qua nut tat */
         .btn-off:hover {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(220,53,69,0.4);
         }
         
+        /* Trang thai khi nhan nut */
         .btn:active {
             transform: translateY(0);
         }
         
-        /* ========== SYSTEM INFO ========== */
+        /* ========== PHAN THONG TIN HE THONG ========== */
+        /* Hop hien thi thong tin he thong */
         .system-info {
             background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
             border-left: 4px solid #667eea;
@@ -300,6 +342,7 @@
             font-size: 13px;
         }
         
+        /* Moi hang thong tin */
         .info-row {
             display: flex;
             justify-content: space-between;
@@ -308,18 +351,22 @@
             border-bottom: 1px solid #dee2e6;
         }
         
+        /* Hang cuoi khong co duong bien duoi */
         .info-row:last-child { border-bottom: none; }
         
+        /* Nhan cua thong tin */
         .info-label {
             color: #666;
             font-weight: 600;
         }
         
+        /* Gia tri cua thong tin */
         .info-value {
             color: #333;
             font-weight: 700;
         }
         
+        /* Hieu ung badge */
         .badge {
             display: inline-block;
             padding: 4px 10px;
@@ -329,17 +376,20 @@
             text-transform: uppercase;
         }
         
+        /* Badge mau xanh thanh cong */
         .badge-success {
             background: #d4edda;
             color: #155724;
         }
         
+        /* Badge mau do that bai */
         .badge-danger {
             background: #f8d7da;
             color: #721c24;
         }
         
-        /* ========== CONNECTION STATUS ========== */
+        /* ========== PHAN TRANG THAI KET NOI ========== */
+        /* Hop hien thi trang thai ket noi */
         .connection-status {
             position: fixed;
             top: 20px;
@@ -354,17 +404,21 @@
             display: none;
         }
         
+        /* Hien hop ket noi */
         .connection-status.show { display: block; }
         
+        /* Trang thai ket noi thanh cong */
         .status-online {
             color: #28a745;
         }
         
+        /* Trang thai mat ket noi */
         .status-offline {
             color: #dc3545;
         }
         
-        /* ========== LOADING SPINNER ========== */
+        /* ========== PHAN LOADING ========== */
+        /* Hieu ung loading xoay */
         .loading {
             display: inline-block;
             width: 16px;
@@ -375,11 +429,13 @@
             animation: spin 0.6s linear infinite;
         }
         
+        /* Hieu ung xoay loading */
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
         
-        /* ========== SETTINGS LINK ========== */
+        /* ========== PHAN LINK CAI DAT ========== */
+        /* Link den trang cai dat he thong */
         .settings-link {
             display: block;
             text-align: center;
@@ -394,6 +450,7 @@
             transition: all 0.3s;
         }
         
+        /* Trang thai khi di chuot qua link cai dat */
         .settings-link:hover {
             background: #e9ecef;
             transform: translateY(-2px);
@@ -401,20 +458,22 @@
     </style>
 </head>
 <body>
-    <!-- Trang hien thi trang thai ket noi -->
+    <!-- Hop trang thai ket noi giua ung dung va ESP32 -->
     <div id="connectionStatus" class="connection-status">
         <span id="statusText">● Dang ket noi...</span>
     </div>
 
-    <!-- Man hinh dang nhap -->
+    <!-- MAN HINH DANG NHAP: Chuc nang cho phep nguoi dung dang nhap vao he thong -->
     <div id="loginScreen">
         <div class="container">
             <div class="login-logo">🏠</div>
             <h1 class="login-title">He thong Nha thong minh ESP32</h1>
             <p class="login-subtitle">Giam sat va Dieu khien</p>
             
+            <!-- Hop hien thi thong bao loi khi dang nhap that bai -->
             <div id="loginError" class="login-error"></div>
             
+            <!-- Bieu mau nhap ten dang nhap va mat khau -->
             <div class="login-form">
                 <input type="text" id="username" placeholder="Ten dang nhap" value="admin" autocomplete="username">
                 <input type="password" id="password" placeholder="Mat khau" autocomplete="current-password">
@@ -425,7 +484,7 @@
         </div>
     </div>
     
-    <!-- Man hinh dashboard -->
+    <!-- MAN HINH DASHBOARD: Man hinh hien thi du lieu cam bien va dieu khien relay -->
     <div id="dashboard">
         <div class="container">
             <div class="header">
@@ -437,8 +496,9 @@
             </div>
             
             <div class="content">
-                <!-- Luoi the hien cam bien -->
+                <!-- LUOI CAM BIEN: Hien thi 4 cam bien: nhiet do, do am, gas, anh sang -->
                 <div class="sensor-grid">
+                    <!-- The cam bien nhiet do -->
                     <div class="sensor-card">
                         <span class="sensor-icon">🌡️</span>
                         <div class="sensor-label">Nhiet do</div>
@@ -448,6 +508,7 @@
                         </div>
                     </div>
                     
+                    <!-- The cam bien do am -->
                     <div class="sensor-card">
                         <span class="sensor-icon">💧</span>
                         <div class="sensor-label">Do am</div>
@@ -457,6 +518,7 @@
                         </div>
                     </div>
                     
+                    <!-- The cam bien gas -->
                     <div class="sensor-card">
                         <span class="sensor-icon">☁️</span>
                         <div class="sensor-label">Khi Gas</div>
@@ -466,6 +528,7 @@
                         </div>
                     </div>
                     
+                    <!-- The cam bien anh sang -->
                     <div class="sensor-card">
                         <span class="sensor-icon">☀️</span>
                         <div class="sensor-label">Anh sang</div>
@@ -476,7 +539,7 @@
                     </div>
                 </div>
                 
-                <!-- Dieu khien relay -->
+                <!-- PHAN DIEU KHIEN RELAY: Cho phep bat/tat relay tren ESP32 -->
                 <div class="relay-section">
                     <div class="relay-label">⚡ Dieu khien Relay</div>
                     <div id="relayStatus" class="relay-status relay-off">OFF</div>
@@ -490,90 +553,105 @@
                     </div>
                 </div>
                 
-                <!-- Thong tin he thong -->
+                <!-- PHAN THONG TIN HE THONG: Hien thi thong tin chi tiet ve ESP32 -->
                 <div class="system-info">
+                    <!-- Thong tin chuyen dong -->
                     <div class="info-row">
                         <span class="info-label">🚶 Chuyen dong</span>
                         <span id="motion" class="info-value">--</span>
                     </div>
+                    <!-- Thong tin thoi gian hoat dong -->
                     <div class="info-row">
                         <span class="info-label">⏱️ Thoi gian hoat dong</span>
                         <span id="uptime" class="info-value">--</span>
                     </div>
+                    <!-- Thong tin suc manh WiFi -->
                     <div class="info-row">
                         <span class="info-label">📶 WiFi RSSI</span>
                         <span id="rssi" class="info-value">--</span>
                     </div>
+                    <!-- Thong tin dia chi IP -->
                     <div class="info-row">
                         <span class="info-label">🌐 Dia chi IP</span>
                         <span id="ipAddr" class="info-value">--</span>
                     </div>
+                    <!-- Thong tin cap nhat cuoi cung -->
                     <div class="info-row">
                         <span class="info-label">🔄 Cap nhat cuoi</span>
                         <span id="lastUpdate" class="info-value">--</span>
                     </div>
                 </div>
                 
-                <!-- Link cai dat -->
+                <!-- LINK CAI DAT: Duong dan den trang cai dat he thong -->
                 <a href="/settings" class="settings-link">⚙️ Cai dat he thong</a>
             </div>
         </div>
     </div>
     
+    <!-- PHAN JAVASCRIPT: Logic xu ly ung dung -->
     <script>
-        // ========== HANG SO ========== (khong dau)
+        // ========== HANG SO TOAN CUC ========== 
+        // Khoa luu token trong local storage
         const TOKEN_KEY = 'esp32_auth_token';
+        // Khoa luu ten dang nhap trong local storage
         const USERNAME_KEY = 'esp32_username';
-        const UPDATE_INTERVAL = 2000; // 2 giay
+        // Thoi gian cap nhat du lieu moi 2 giay
+        const UPDATE_INTERVAL = 2000;
 
-        // ========== TRANG THAI ========== (khong dau)
+        // ========== BIEN TRANG THAI TOAN CUC ========== 
+        // Luu token hien tai
         let currentToken = null;
+        // Bien luu timer cap nhat du lieu
         let updateTimer = null;
+        // Trang thai ket noi voi ESP32
         let isOnline = true;
 
-        // ========== KHOI TAO KHI TAI TRANG ========== (khong dau)
+        // ========== HAM KHOI TAO KHI TAI TRANG ========== 
+        // Su kien khoi dong trang khi tai xong
         window.addEventListener('load', function() {
-            console.log('[APP] Starting...');
+            console.log('[KHOI TAO] Dang bat dau ung dung...');
             
-            // Kiem tra token luu tren localStorage
+            // Kiem tra token co duoc luu trong local storage khong
             currentToken = localStorage.getItem(TOKEN_KEY);
             
             if (currentToken) {
-                console.log('[APP] Found token, validating...');
+                console.log('[KHOI TAO] Tim thay token, dang kiem tra...');
                 validateAndShowDashboard();
             } else {
-                console.log('[APP] No token, showing login');
+                console.log('[KHOI TAO] Khong co token, hien man hinh dang nhap');
                 showLogin();
             }
             
-            // Enter key de dang nhap
+            // Cho phep nhan Enter tren o mat khau de dang nhap
             document.getElementById('password').addEventListener('keypress', function(e) {
                 if (e.key === 'Enter') handleLogin();
             });
         });
 
-        // ========== KIEM TRA TOKEN ========== (khong dau)
+        // ========== HAM KIEM TRA TOKEN ========== 
+        // Kiem tra token con hop le va hien dashboard neu hop le
         function validateAndShowDashboard() {
             fetch('/api/status', {
                 headers: { 'Authorization': 'Bearer ' + currentToken }
             })
             .then(r => {
                 if (r.status === 401) {
-                    console.log('[APP] Token invalid');
+                    console.log('[KIEM TRA] Token khong hop le');
                     localStorage.removeItem(TOKEN_KEY);
                     showLogin();
                 } else {
-                    console.log('[APP] Token valid');
+                    console.log('[KIEM TRA] Token hop le');
                     showDashboard();
                 }
             })
             .catch(e => {
-                console.error('[APP] Validation error:', e);
+                console.error('[KIEM TRA] Loi kiem tra:', e);
                 showLogin();
             });
         }
 
-        // ========== HIEN/AN MAN HINH ========== (khong dau)
+        // ========== HAM HIEN/AN MAN HINH ========== 
+        // Ham hien man hinh dang nhap va an dashboard
         function showLogin() {
             document.getElementById('loginScreen').classList.remove('hidden');
             document.getElementById('dashboard').style.display = 'none';
@@ -585,17 +663,20 @@
             }
         }
         
+        // Ham hien man hinh dashboard va an man hinh dang nhap
         function showDashboard() {
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('dashboard').style.display = 'block';
             document.getElementById('connectionStatus').classList.add('show');
             
-            // Bat vong lap cap nhat du lieu
+            // Cap nhat du lieu ngay lap tuc
             updateData();
+            // Dua du lieu moi 2 giay
             updateTimer = setInterval(updateData, UPDATE_INTERVAL);
         }
 
-        // ========== XU LY DANG NHAP ========== (khong dau)
+        // ========== HAM XU LY DANG NHAP ========== 
+        // Xu ly khi nguoi dung nhan nut dang nhap
         function handleLogin() {
             const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value;
@@ -603,14 +684,15 @@
             const btnText = document.getElementById('loginBtnText');
             
             if (!username || !password) {
-                showError('⚠️ Vui long nhap day du thong tin');
+                showError('Canh bao: Vui long nhap day du thong tin');
                 return;
             }
             
-            // Hien loading tren nut
+            // Hien loading tren nut dang nhap
             btnText.innerHTML = '<span class="loading"></span>';
             errorDiv.classList.remove('show');
             
+            // Gui yeu cau dang nhap toi API ESP32
             fetch('/api/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -621,37 +703,40 @@
                 btnText.textContent = 'Dang nhap';
                 
                 if (data.success) {
-                    console.log('[LOGIN] Success');
+                    console.log('[DANG NHAP] Thanh cong');
                     currentToken = data.token;
                     localStorage.setItem(TOKEN_KEY, currentToken);
                     localStorage.setItem(USERNAME_KEY, username);
                     showDashboard();
                 } else {
-                    showError('❌ ' + (data.message || 'Dang nhap that bai'));
+                    showError('Loi: ' + (data.message || 'Dang nhap that bai'));
                 }
             })
             .catch(e => {
-                console.error('[LOGIN] Error:', e);
+                console.error('[DANG NHAP] Loi:', e);
                 btnText.textContent = 'Dang nhap';
-                showError('❌ Khong the ket noi ESP32');
+                showError('Loi: Khong the ket noi ESP32');
             });
         }
         
-        // Ham hien loi tren man hinh dang nhap
+        // Ham hien thi thong bao loi tren man hinh dang nhap
         function showError(message) {
             const errorDiv = document.getElementById('loginError');
             errorDiv.textContent = message;
             errorDiv.classList.add('show');
             
+            // Tu dong an thong bao sau 4 giay
             setTimeout(() => {
                 errorDiv.classList.remove('show');
             }, 4000);
         }
         
-        // ========== DANG XUAT ========== (khong dau)
+        // ========== HAM DANG XUAT ========== 
+        // Xu ly khi nguoi dung nhan nut dang xuat
         function handleLogout() {
-            if (!confirm('Ban muon dang xuat?')) return;
+            if (!confirm('Ban co chac muon dang xuat khong?')) return;
             
+            // Gui yeu cau dang xuat toi API ESP32
             fetch('/api/logout', {
                 method: 'POST',
                 headers: { 'Authorization': 'Bearer ' + currentToken }
@@ -661,11 +746,12 @@
                 localStorage.removeItem(USERNAME_KEY);
                 currentToken = null;
                 showLogin();
-                console.log('[LOGOUT] Done');
+                console.log('[DANG XUAT] Hoan tat');
             });
         }
 
-        // ========== CAP NHAT DU LIEU TU API ========== (khong dau)
+        // ========== HAM CAP NHAT DU LIEU TU API ========== 
+        // Cap nhat du lieu cam bien va thong tin he thong tu ESP32
         function updateData() {
             if (!currentToken) return;
             
@@ -674,7 +760,7 @@
             })
             .then(r => {
                 if (r.status === 401) {
-                    console.log('[UPDATE] Token expired');
+                    console.log('[CAP NHAT] Token het han');
                     handleLogout();
                     return null;
                 }
@@ -683,24 +769,27 @@
             .then(data => {
                 if (!data) return;
                 
-                // Cap nhat trang thai ket noi
+                // Cap nhat trang thai ket noi la online
                 setOnlineStatus(true);
                 
-                // Cac gia tri cam bien
+                // Cap nhat gia tri nhiet do
                 document.getElementById('temp').textContent = data.temperature.toFixed(1);
+                // Cap nhat gia tri do am
                 document.getElementById('humidity').textContent = data.humidity.toFixed(1);
+                // Cap nhat gia tri gas
                 document.getElementById('gas').textContent = Math.round(data.gasLevel);
+                // Cap nhat gia tri anh sang
                 document.getElementById('light').textContent = Math.round(data.light);
                 
-                // Chuyen dong
+                // Cap nhat trang thai chuyen dong
                 const motionEl = document.getElementById('motion');
                 if (data.motion) {
-                    motionEl.innerHTML = '<span class="badge badge-danger">🚨 Phat hien</span>';
+                    motionEl.innerHTML = '<span class="badge badge-danger">Phat hien chuyen dong</span>';
                 } else {
-                    motionEl.innerHTML = '<span class="badge badge-success">✅ Khong co</span>';
+                    motionEl.innerHTML = '<span class="badge badge-success">Khong co chuyen dong</span>';
                 }
                 
-                // Relay
+                // Cap nhat trang thai relay
                 const relayEl = document.getElementById('relayStatus');
                 if (data.relay) {
                     relayEl.textContent = 'ON';
@@ -710,24 +799,29 @@
                     relayEl.className = 'relay-status relay-off';
                 }
                 
-                // Thong tin he thong
+                // Cap nhat thong tin thoi gian hoat dong
                 document.getElementById('uptime').textContent = formatUptime(data.uptime);
+                // Cap nhat thong tin suc manh WiFi
                 document.getElementById('rssi').textContent = (data.wifi_rssi || '--') + ' dBm';
+                // Cap nhat thong tin dia chi IP
                 document.getElementById('ipAddr').textContent = data.ip || '--';
+                // Cap nhat thoi gian cap nhat cuoi cung
                 document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
             })
             .catch(e => {
-                console.error('[UPDATE] Error:', e);
+                console.error('[CAP NHAT] Loi:', e);
                 setOnlineStatus(false);
             });
         }
 
-        // ========== Dieu khien relay ========== (khong dau)
+        // ========== HAM DIEU KHIEN RELAY ========== 
+        // Dieu khien bat/tat relay tren ESP32
         function controlRelay(action) {
             if (!currentToken) return;
             
-            console.log('[RELAY] Sending:', action);
+            console.log('[RELAY] Dang gui lenh:', action);
             
+            // Gui lenh dieu khien relay toi ESP32
             fetch('/api/relay', {
                 method: 'POST',
                 headers: {
@@ -738,16 +832,17 @@
             })
             .then(r => r.json())
             .then(data => {
-                console.log('[RELAY] Response:', data);
+                console.log('[RELAY] Phan hoi:', data);
                 if (data.status === 'OK') {
-                    // Cap nhat ngay lap tuc
+                    // Cap nhat trang thai ngay lap tuc
                     updateData();
                 }
             })
-            .catch(e => console.error('[RELAY] Error:', e));
+            .catch(e => console.error('[RELAY] Loi:', e));
         }
 
-        // ========== TRANG THAI KET NOI ========== (khong dau)
+        // ========== HAM CAP NHAT TRANG THAI KET NOI ========== 
+        // Cap nhat hien thi trang thai ket noi giua ung dung va ESP32
         function setOnlineStatus(online) {
             const statusEl = document.getElementById('statusText');
             const statusDiv = document.getElementById('connectionStatus');
@@ -756,18 +851,20 @@
                 isOnline = online;
                 
                 if (online) {
-                    statusEl.innerHTML = '<span class="status-online">● Ket noi</span>';
+                    statusEl.innerHTML = '<span class="status-online">Ket noi thanh cong</span>';
+                    // Tu dong an thong bao sau 2 giay
                     setTimeout(() => {
                         statusDiv.classList.remove('show');
                     }, 2000);
                 } else {
-                    statusEl.innerHTML = '<span class="status-offline">● Mat ket noi</span>';
+                    statusEl.innerHTML = '<span class="status-offline">Mat ket noi</span>';
                     statusDiv.classList.add('show');
                 }
             }
         }
 
-        // ========== HAM HO TRO ========== (khong dau)
+        // ========== HAM HO TRO ========== 
+        // Ham chuyen doi so giay thanh dinh dang thoi gian
         function formatUptime(seconds) {
             const days = Math.floor(seconds / 86400);
             const hours = Math.floor((seconds % 86400) / 3600);
@@ -780,7 +877,7 @@
             return `${secs}s`;
         }
         
-        console.log('[APP] ✅ Initialized');
+        console.log('[KHOI TAO] Ung dung khoi dong thanh cong');
     </script>
 </body>
 </html>

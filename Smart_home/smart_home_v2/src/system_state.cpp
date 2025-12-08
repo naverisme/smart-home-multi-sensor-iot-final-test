@@ -1,3 +1,39 @@
+/*
+  File: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/system_state.cpp
+
+  Mo ta:
+  - Tap tin chua cac bien toan cuc va ham lien quan den trang thai he thong va cau hinh mac dinh.
+  - Duy tri cau hinh ket noi (WiFi, MQTT, Firebase, Telegram, HTTP), nguong cam bien, trang thai relay,
+    thong ke va log, va trang thai ket noi.
+
+  Cau truc tap tin:
+  - Bien toan cuc:
+      AppConfig gConfig        // Cau hinh ung dung: wifi, mqtt, firebase, telegram, http, nguong
+      SystemState gState       // Trang thai he thong: gia tri cam bien hien tai, last valid, relay, log, thong ke
+  - Ham:
+      void initSystemState()   // Khoi tao gConfig va gState voi gia tri mac dinh
+
+  Cong dung cua tung thanh phan (tat ca bang tieng Viet khong dau):
+  - AppConfig:
+      + Luu thong tin cau hinh: wifi_ssid, wifi_pass, mqtt_server, mqtt_port, mqtt_user, mqtt_pass, mqtt_client_id,
+        firebase_url, firebase_auth, telegram_token, telegram_chat, http_user, http_pass
+      + Luu cac nguong/mac dinh cho cam bien: temp_threshold_on/off, humidity_threshold, gas_threshold, light_threshold_off
+  - SystemState:
+      + current: luu gia tri cam bien hien tai (timestamp, temperature, humidity, gasLevel, light, motion, relayState)
+      + tempValid, humidityValid, gasValid, lightValid: trang thai hop le cua cac cam bien
+      + lastValidTemp, lastValidHumidity: gia tri cuoi hop le de su dung neu cam bien khong hop le
+      + relayOn, relayOnTime: trang thai relay va thoi diem bat
+      + lastTelegramTime, gasAlertSent, tempAlertSent: co che thong bao/ canh bao
+      + wifiConnected, mqttConnected, firebaseReady: trang thai ket noi cua cac dich vu
+      + bootTime: thoi diem khoi dong
+      + logs[]: mang luu log he thong (timestamp, level, message)
+      + thong ke: totalSensorReads, totalMQTTPublishes, totalFirebaseWrites, sensorErrors
+
+  Ghi chu:
+  - Tat ca nhung thong diep in ra Serial duoc viet bang tieng Viet khong dau.
+  - Khong thay doi logic, chi them chu thich va dinh nghia tren dau tap tin.
+*/
+
 #include "system_state.h"
 #include "config.h"
 
@@ -22,7 +58,7 @@ void initSystemState() {
   gConfig.http_user = DEFAULT_HTTP_USER;
   gConfig.http_pass = DEFAULT_HTTP_PASS;
   
-  // Ngưỡng/threshold mac dinh
+  // Nguong/threshold mac dinh
   gConfig.temp_threshold_on = TEMP_THRESHOLD_ON;
   gConfig.temp_threshold_off = TEMP_THRESHOLD_OFF;
   gConfig.humidity_threshold = HUMIDITY_THRESHOLD;

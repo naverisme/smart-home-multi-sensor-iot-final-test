@@ -7,6 +7,25 @@
 // Ham khoi tao, tao va kiem tra token
 void initTokens();                // khoi tao cau truc luu token
 String generateToken();           // tao token moi
+/**
+ *
+ * @brief Luu token xac thuc lien quan den mot username
+ *
+ * Mo ta:
+ * - Ham nay luu mot token (chuoi) tuong ung voi mot username de su dung cho viec xac thuc/
+ * - Token va username duoc truyen vao dang String (Arduino String) va duoc luu boi ham.
+ * - Ham khong tra ve gia tri; thuc hien thao tac luu (co the la EEPROM, SPIFFS hoac bo nho tam).
+ *
+ * Tham so:
+ * - token:    token xac thuc hoac khoa phien can duoc luu
+ * - username: ten nguoi dung ma token duoc lien ket voi no
+ *
+ * Kieu tra ve:
+ * - void: khong tra ve gia tri
+ *
+ * Luu y:
+ * - Can xu ly an toan khi luu token (ma hoa, han che truy cap va thoi han hop le)
+ */
 void storeToken(String token, String username); // luu token voi username
 bool validateToken(String token); // kiem tra token hop le
 String getAuthToken();            // lay token hien tai tu header/EEPROM

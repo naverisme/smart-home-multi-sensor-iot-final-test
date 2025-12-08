@@ -1,3 +1,26 @@
+/*
+  File: d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/utils.cpp
+  Muc dich: Tap hop cac ham tien ich dung chung cho ung dung Smart_home.
+  Cac thanh phan chinh va cong dung (tat ca viet tieng Viet khong dau):
+    - getUnixTime(): Lay thoi gian unix (seconds since epoch).
+    - getTimeString(): Tra ve chuoi thoi gian hien tai dang "YYYY-MM-DD HH:MM:SS".
+    - getUptimeString(): Tra ve chuoi uptime dang "<so> ngay <so> gio <so> phut <so> giay".
+    - formatSensorJSON(const SensorReadings&): Tao chuoi JSON cho thong tin sensor va trang thai relay.
+    - formatRelayJSON(bool): Tao chuoi JSON cho trang thai relay.
+    - formatAlertJSON(const char*, float): Tao chuoi JSON cho canh bao (type, value).
+    - isValidTemperature(float): Kiem tra nhiet do hop le theo gioi han.
+    - isValidHumidity(float): Kiem tra do am hop le theo gioi han.
+    - isValidGasLevel(int): Kiem tra muc khi gas hop le.
+    - isValidLightLevel(float): Kiem tra muc anh sang hop le.
+    - blinkLED(int, int, int): Lam LED nhap nhay mot so lan.
+    - setStatusLED(bool): Dat trang thai LED (OK -> xanh bat, LOI -> do bat).
+    - urlEncode(const String&): Ma hoa URL (percent-encoding) de dung trong HTTP.
+    - base64Encode(const String&): Ma hoa Base64 de dung cho HTTP Basic Auth.
+  Ghi chu:
+    - Giữ nguyen logic va tat ca doan code.
+    - Trong file khong tim thay lenh in ra Serial, nen khong can chuyen noi dung in ra.
+*/
+
 #include "utils.h"
 #include "config.h"
 #include "constants.h"
@@ -5,7 +28,7 @@
 #include <time.h>
 
 // ========== HAM LAM VIEC VOI THOI GIAN ==========
-// Chuc nang: lay thoi gian unix, tra ve chuoi thoi gian hien tai,
+// CONG DUNG: lay thoi gian unix, tra ve chuoi thoi gian hien tai,
 // va tao chuoi thong tin uptime (khong dau tieng Viet)
 unsigned long getUnixTime() {
   time_t now;
@@ -13,6 +36,7 @@ unsigned long getUnixTime() {
   return (unsigned long)now;
 }
 
+// CONG DUNG: tra ve chuoi thoi gian hien tai dang "YYYY-MM-DD HH:MM:SS"
 String getTimeString() {
   time_t now = getUnixTime();
   struct tm* timeinfo = localtime(&now);
@@ -21,6 +45,7 @@ String getTimeString() {
   return String(buffer);
 }
 
+// CONG DUNG: tra ve chuoi uptime "<so> ngay <so> gio <so> phut <so> giay"
 String getUptimeString() {
   // Tra ve dang: "<so> ngay <so> gio <so> phut <so> giay" (khong dau)
   unsigned long uptime = millis() - gState.bootTime;
@@ -36,7 +61,7 @@ String getUptimeString() {
 }
 
 // ========== DINH DANG JSON CHO CAM BIEN VA RELAY ==========
-// Chuc nang: tao chuoi JSON tu thong tin sensor va trang thai relay
+// CONG DUNG: tao chuoi JSON tu thong tin sensor va trang thai relay
 String formatSensorJSON(const SensorReadings& readings) {
   StaticJsonDocument<256> doc;
   
@@ -54,6 +79,7 @@ String formatSensorJSON(const SensorReadings& readings) {
   return json;
 }
 
+// CONG DUNG: tao chuoi JSON cho trang thai relay
 String formatRelayJSON(bool state) {
   StaticJsonDocument<64> doc;
   // Tra ve "relay":"BAT" neu bat, "relay":"TAT" neu tat
@@ -65,6 +91,7 @@ String formatRelayJSON(bool state) {
   return json;
 }
 
+// CONG DUNG: tao chuoi JSON cho canh bao (type, value, timestamp, device)
 String formatAlertJSON(const char* type, float value) {
   StaticJsonDocument<128> doc;
   doc["type"] = type;
@@ -78,7 +105,7 @@ String formatAlertJSON(const char* type, float value) {
 }
 
 // ========== HAM KIEM TRA GIA TRI CAM BIEN ==========
-// Chuc nang: tinh hop le cua nhiet do, do am, khi gas, anh sang
+// CONG DUNG: tinh hop le cua nhiet do, do am, khi gas, anh sang
 bool isValidTemperature(float temp) {
   return !isnan(temp) && temp >= TEMP_MIN && temp <= TEMP_MAX;
 }
@@ -96,7 +123,7 @@ bool isValidLightLevel(float lux) {
 }
 
 // ========== DIEU KHIEN LED ==========
-// Chuc nang: nhay led va dat trang thai led tinh trang (OK/LOI)
+// CONG DUNG: nhay led va dat trang thai led tinh trang (OK/LOI)
 void blinkLED(int pin, int times, int delayMs) {
   for (int i = 0; i < times; i++) {
     digitalWrite(pin, HIGH);
@@ -106,6 +133,7 @@ void blinkLED(int pin, int times, int delayMs) {
   }
 }
 
+// CONG DUNG: dat trang thai LED tinh trang he thong (ok = xanh, loi = do)
 void setStatusLED(bool ok) {
   if (ok) {
     digitalWrite(LED_GREEN, HIGH);
@@ -117,7 +145,7 @@ void setStatusLED(bool ok) {
 }
 
 // ========== HAM XU LY CHUOI ==========
-// Chuc nang: ma hoa URL va Base64 (su dung cho auth HTTP)
+// CONG DUNG: ma hoa URL va Base64 (su dung cho auth HTTP)
 String urlEncode(const String& str) {
   String encoded = "";
   char c;
@@ -135,6 +163,7 @@ String urlEncode(const String& str) {
   return encoded;
 }
 
+// CONG DUNG: ma hoa Base64 de dung cho HTTP Basic Auth
 String base64Encode(const String& str) {
   // Simple Base64 encoding for HTTP Basic Auth
   const char* input = str.c_str();

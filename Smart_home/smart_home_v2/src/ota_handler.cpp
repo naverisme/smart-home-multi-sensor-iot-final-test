@@ -1,3 +1,33 @@
+/*
+ File: ota_handler.cpp
+ Duong dan: /d:/PROJECT/final_test_iot_basic_2025/Smart_home/smart_home_v2/src/ota_handler.cpp
+
+ Cau truc file:
+ - Includes: thu vien va header can thiet
+ - Mo ta file: xu ly OTA (over-the-air) cap nhat cho thiet bi
+ - Ham initOTA(): khoi tao ArduinoOTA, dat hostname, mat khau, dang ky callback, bat dau OTA
+ - Ham handleOTA(): goi trong loop de xu ly OTA
+ - Callback onStart: xu ly truoc khi cap nhat (dong filesystem neu can)
+ - Callback onEnd: thong bao ket thuc
+ - Callback onProgress: hien thi tien do cap nhat
+ - Callback onError: xu ly va log loi
+ - Ghi log: su dung ham addLog tu logger.h de luu thong tin
+
+ Cong dung tung thanh phan:
+ - #include "ota_handler.h": header cho cac dinh nghia ham o day
+ - #include "config.h": chua DEVICE_ID va cau hinh khac
+ - #include "logger.h": chua ham addLog va muc log
+ - #include <ArduinoOTA.h>: thu vien OTA cho ESP
+ - #include "constants.h": cac hang so dung chung
+ - #include <LittleFS.h> / <SPIFFS.h>: filesystem neu can dieu khien truoc va sau cap nhat
+ - initOTA(): dat cau hinh OTA va dang ky cac ham callback, goi ArduinoOTA.begin()
+ - handleOTA(): phai goi thuong xuyen trong loop de xu ly OTA
+
+ Luu y:
+ - Giua cac chuoi thong bao khong su dung dau tieng Viet (khong dau)
+ - De bao mat, thay mat khau mac dinh khi ra san pham
+*/
+
 #include "ota_handler.h"
 #include "config.h"
 #include "logger.h"
